@@ -6,7 +6,45 @@ Items marked **[verify]** come from memory, not from the two PDFs or a checked s
 
 ---
 
-## 0. Scope
+## 0. Progress (as of 2026-11-17)
+
+Legend: **[x]** done and verified by a run or a test · **[~]** done in part · **[ ]** not started.
+Evidence lives in the repo, not in this document: `README.md` (status table),
+`experiments/mot17_baselines_v1/` (protocol + numbers), `data/reports/data_audit.md`.
+
+| Stage | State | What proves it |
+|---|---|---|
+| §1 detector / leakage | **decided: A₁** | both checkpoints fetched, sha256 recorded, arms swapped |
+| 3.1 environment + data | **[x]** | 5 repos pinned, torch 2.5.1+cu121 on the 4070 Ti; 11/11 sequences pass the audit |
+| 3.2 detection cache | **[~]** | dev cached (88,730 boxes); MOT20 arm not yet run |
+| 3.3 evaluation harness | **[x]** | synthetic self-check: oracle HOTA 100, shuffled DetA 99.5 / AssA 10.2 |
+| 3.4 baselines | **[~]** | B1 and B2 run on dev; Deep OC-SORT equivalence not done |
+| 4.1 appearance pipeline | **[x]** | 3,012 chained crops → 512-D, row-aligned, norms = 1 |
+| 4.2/4.3 method + memory | **[x]** | 32 tests; parity with OC-SORT verified; variants V1–V4 run |
+| 4.4 implementation route | **[x]** | `app=off` is bit-identical to upstream OC-SORT |
+| 5.2 tuning | **[ ]** | nothing tuned; every number below uses `configs/base.yaml` defaults |
+| 5.3 held-out / MOT20 | **[ ]** | not run; no config frozen yet |
+| 5.4 occlusion events | **[~]** | protocol implemented and run on dev (numbers in §5.4) |
+| 5.5 runtime, §6 report | **[ ]** | not started |
+
+**First real numbers** (dev 02/04/05/09 = 3,012 frames, A₁ detector at 800×1440, online, no
+interpolation, untuned defaults; full table in `experiments/mot17_baselines_v1/README.md`):
+
+| method | HOTA | AssA | DetA | IDF1 | IDSW |
+|---|---|---|---|---|---|
+| B1 ByteTrack | 0.581 | 0.613 | 0.554 | 0.752 | 172 |
+| B2 OC-SORT | 0.557 | 0.599 | 0.522 | 0.735 | 158 |
+| V1 fixed λ | 0.562 | 0.608 | 0.523 | 0.739 | 149 |
+| V2 adaptive, always | 0.554 | 0.592 | 0.522 | 0.727 | 158 |
+| V3 full | 0.556 | 0.595 | 0.522 | 0.729 | 155 |
+| V4 conf-only | 0.554 | 0.592 | 0.523 | 0.728 | 160 |
+
+Read it as a description of four videos, not a test: fixed-λ appearance is slightly ahead of
+OC-SORT, the reliability-scaled variants are not, and nothing is tuned yet.
+
+---
+
+## 0.1 Scope
 
 | Item | Value (from proposal/slides) |
 |---|---|
@@ -22,6 +60,10 @@ Items marked **[verify]** come from memory, not from the two PDFs or a checked s
 ---
 
 ## 1. Blocking issue: the detector checkpoint has seen the held-out videos
+
+> **Resolved 2026-11-17: option A₁ taken.** `yolo_x_mot20.pth.tar` (sha256 `021d7bc4…de64`) is
+> the MOT17 arm, `yolo_x_mot17.pth.tar` (sha256 `e3945f35…cfba`) the MOT20 arm; input size fixed
+> at 800×1440 for both. The tables below are kept as the record of why.
 
 The slides name `bytetrack_x_mot17.pth.tar`. The ByteTrack README (checked 2026-11-17) says:
 
@@ -109,32 +151,52 @@ Rules:
 
 ## 3. Stage 1 — Reproduce (baselines + infrastructure)
 
-### 3.1 Environment and data
-- [ ] Pin Python, torch, CUDA, and YOLOX versions. Add the submodules at fixed commits.
-- [ ] Download MOT17 (5.5 GB) and MOT20 (5.0 GB). Check file sizes and frame counts against `seqinfo.ini`.
-- [ ] MOT17 ships each video three times (DPM/FRCNN/SDP). Keep **one** image folder per video. The `gt.txt` files are identical across the copies; assert this with a hash.
-- [ ] Write the seqmaps:
-  - `mot17_dev`: 02, 04, 05, 09
-  - `mot17_heldout`: 10, 11, 13
-  - `mot20_train`: 01, 02, 03, 05. MOT20 test labels are not public **[verify]**.
-- [ ] Record per-sequence fps, resolution, and camera motion. Dev is mostly static-camera (02/04/09), while 10/11/13 are moving-camera **[verify]**. This is a distribution shift between tuning and evaluation, so state it in the report.
+### 3.1 Environment and data — **[x]**
+- [x] Pin Python, torch, CUDA, and YOLOX versions. Add the submodules at fixed commits.
+  → `scripts/pins.env` (5 repos at exact SHAs), Python 3.11.18, torch 2.5.1+cu121, numpy 2.2.6.
+- [x] Download MOT17 (5.5 GB) and MOT20 (5.0 GB). Check file sizes and frame counts against `seqinfo.ini`.
+  → sizes verified byte-exact against the server's Content-Length; `data/raw/MANIFEST.sha256` records the digests.
+- [x] MOT17 ships each video three times (DPM/FRCNN/SDP). Keep **one** image folder per video.
+  → DPM only, 5,337 files / 0.83 GiB for all seven videos. The cross-variant `gt.txt` hash check is
+  implemented in `verify_data.py` but never exercised, because the other variants were never extracted.
+- [x] Write the seqmaps: `splits/mot17_dev.txt` (02/04/05/09), `splits/mot17_heldout.txt`
+  (10/11/13), `splits/mot20_train.txt` (01/02/03/05). MOT20 test labels are not public — confirmed
+  by the four labeled sequences in the archive.
+- [x] Record per-sequence fps, resolution, and camera motion. `io_mot.EXPECTED` holds length/
+  resolution/fps for all 11 sequences, and the audit checks them against `seqinfo.ini`.
+  Camera motion: **dev is not static** — MOT17-05 is "street scene from a moving platform"
+  (14 fps), so the tuning/evaluation shift is smaller than assumed. 10/11/13 are 30/30/25 fps.
 
-### 3.2 Detection cache
-- [ ] Resolve §1 and fix `detector_id`.
-- [ ] Run YOLOX once per frame at the fixed input size with a low score floor (e.g. 0.1, so that BYTE-style low-score association still works). Save the raw detections.
-- [ ] Use the same detector settings (input size, NMS, score floor) for MOT20. Do not switch to ByteTrack's larger MOT20 input, because the proposal forbids MOT20-specific tuning.
-- [ ] Store `detect.py` timings for the FPS budget.
+### 3.2 Detection cache — **[~]**
+- [x] Resolve §1 and fix `detector_id` → `yolo_x_mot20` for the MOT17 arm.
+- [x] Run YOLOX once per frame at the fixed input size with a low score floor.
+  → 88,730 boxes on dev (17,933 / 55,804 / 7,365 / 7,628), score floor 0.1, NMS 0.7, 307 s total.
+  Each `.npy` has a sidecar with the weights' sha256, exp file, input size and torch version.
+- [ ] MOT20 settings: the exp file `yolox_x_mix_mot20_ch.py` ships 896×1600, so `--input-size 800 1440`
+  is forced for both arms. The MOT20 arm itself has **not been run** (~45–60 min for 8,931 4K frames).
+- [x] Timings: 39 s / 77 s / 143 s / 47 s for 02/04/05/09 — i.e. 2.5 min per 1,000 frames, with
+  MOT17-05 dominating because 640×480 is upscaled to the model input.
 
-### 3.3 Evaluation harness
-- [ ] `evaluate.py`: TrackEval `run_mot_challenge.py` with custom seqmaps, MOTChallenge distractor/ignore handling, and HOTA + CLEAR + Identity metrics. Output a per-sequence CSV and a combined row.
-- [ ] Sanity test: GT fed in as a tracker gives HOTA ≈ 100. GT with randomly swapped IDs gives lower AssA and the same DetA.
+### 3.3 Evaluation harness — **[x]**
+- [x] TrackEval with custom seqmaps, MOTChallenge ignore handling, HOTA + CLEAR + Identity, per-sequence
+  CSV plus a COMBINED row. `pt.evaluate` calls the API in-process and builds the folder tree with
+  symlinks instead of copying 10 GB. HOTA-family metrics are vectors over 19 α; the mean is reported
+  as `HOTA` and α = 0.5 as `HOTA_50`.
+- [x] Sanity test (`tools/harness_selfcheck.py`, also `tests/test_harness.py`): oracle → HOTA 100,
+  AssA 100, DetA 100, IDF1 100, 0 IDSW; per-frame id shuffling → DetA 99.5, **AssA 10.2**,
+  IDF1 23.6, IDSW 287. DetA is unchanged, which is what the check is for.
 
-### 3.4 Baselines on the cached detections
-- [ ] Adapters for ByteTrack, OC-SORT, and Deep OC-SORT behind `trackers/base.py`.
-- [ ] **Pipeline correctness check:** run OC-SORT with `bytetrack_ablation` on MOT17 half-val with the repo's own settings. Match the repo's reported half-val numbers within a small tolerance (look them up in the repo docs). This checks the harness, not the method.
-- [ ] Equivalence check: Deep OC-SORT with all components off (`--emb_off --cmc_off --aw_off --new_kf_off --grid_off`, interpolation off) should give the same IDs as `ocsort.py` on dev. If not, find out why before building on either.
-- [ ] Run ByteTrack and OC-SORT (online, no interpolation) on the dev videos and save the results.
-- [ ] Produce one annotated demo clip.
+### 3.4 Baselines on the cached detections — **[~]**
+- [~] Adapters behind one call contract (`update(dets, img_info, img_size, embs=None)`): ByteTrack ✅,
+  OC-SORT ✅, Deep OC-SORT ❌ (not wired; `pt.track` raises rather than pretending).
+- [ ] **Pipeline correctness check** against `bytetrack_ablation` on half-val: **not done.** The
+  harness was instead validated against known answers (3.3) and against a synthetic end-to-end run
+  (`tools/smoke_pipeline.py`). This check would still catch a scaling or preprocessing error that
+  the synthetic test cannot, so it stays open.
+- [ ] Deep OC-SORT all-components-off equivalence: **not done** (same reason — B3 is not wired).
+  The equivalent check for our own tracker is done (§4.4).
+- [x] ByteTrack and OC-SORT (online, no interpolation) on dev: HOTA 0.581 / 0.557, IDSW 172 / 158.
+- [x] Annotated demo clips: `results/_demos/{b2,v3}_mot17-05.mp4` (300 frames, 14 fps source).
 
 **Exit criteria:** cached detections for all target videos, a validated TrackEval harness, baseline dev metrics, a demo clip, and a written detector/leakage decision.
 
@@ -142,11 +204,17 @@ Rules:
 
 ## 4. Stage 2 — Implement the proposed tracker
 
-### 4.1 Appearance pipeline
-- [ ] `embed.py`: crop each cached box, clipped to the image. Resize to 256×128, apply ImageNet normalization, run OSNet x1.0 (MSMT17 weights), and L2-normalize. Cache the embeddings row-aligned with the detections.
-- [ ] Unit test: embedding row count equals detection row count, all norms are 1, and the cache is identical across two runs.
+### 4.1 Appearance pipeline — **[x]**
+- [x] `pt.embed_osnet`: crop each cached box clipped to the image, resize to 256×128, ImageNet
+  normalization, `osnet_ain_x1_0` with the MSMT17 (+Duke/CUHK) weights, L2-normalize, cache
+  row-aligned. → 17,933 / 55,804 / 7,365 / 7,628 embeddings, 512-D.
+- [~] Alignment is enforced in code (`io_mot.check_alignment` raises on any mismatch, and `pt.track`
+  calls it before tracking); non-unit norms are excluded by the final normalisation. The
+  "identical across two runs" half was **not** tested. Note the checkpoint stores
+  `module.`-prefixed keys (DataParallel) — the loader strips them and refuses a checkpoint whose
+  non-classifier keys do not match.
 
-### 4.2 Reliability and cost (Eq. 1 of the proposal)
+### 4.2 Reliability and cost (Eq. 1 of the proposal) — **[x]**, decisions recorded below
 
 For detections $j$ in the current frame (score $s_j\in[0,1]$, box $b_j$):
 
@@ -166,15 +234,27 @@ Numeric self-test, run on 2026-11-17 in scratch; reproduce it in `tests/test_rel
 - $r=0$ or $\lambda=0$ gives the pure motion cost. $r=\lambda=1$ gives the pure appearance cost.
 - $c^{app}$ is 0 for identical embeddings, 0.5 for orthogonal ones, and 1 for opposite ones.
 
-**Choices the proposal leaves open (decide and write down before tuning):**
+**Choices the proposal leaves open — decisions taken 2026-11-17:**
+Implemented in `src/pt/reliability.py` and `src/pt/trackers/raocsort.py`; the reasoning is in the
+docstrings there. Items 1, 2, 4 and 5 are settled; item 3 is implemented but its thresholds are not tuned.
 
-1. **$c^{mot}$ normalization.** OC-SORT's first-stage score is IoU plus a weighted, score-scaled velocity-direction (OCM) term, and it is not in $[0,1]$. Proposed definition: $c^{mot}=\mathrm{clip}\bigl(1-\tfrac{\mathrm{IoU}+w\,\phi_{ocm}}{1+w},0,1\bigr)$, with $\phi_{ocm}$ rescaled to $[0,1]$. Check that with $\lambda=0$ the assignments match stock OC-SORT on dev.
-2. **Which OC-SORT stage gets appearance.** Recommended: only the first high-score stage. OCR (last-observation recovery) and the BYTE low-score stage stay motion-only, as in Deep OC-SORT **[verify]**. Low-score boxes then need no embeddings.
-3. **Motion gate.** Before Hungarian assignment, set the cost to ∞ where IoU(pred, det) < $\tau_{gate}$. After assignment, reject matches whose cost is above $\tau_{match}$. Note that a strict IoU gate limits what appearance can recover; tune $\tau_{gate}$ on dev.
-4. **Tracks without a template.** Use $c_{ij}=c^{mot}_{ij}$ for that row.
-5. **Overlap set.** The max is taken over all detections above the score floor, or only over the high-score set. Recommended: the same set that enters association.
+1. **$c^{mot}$ normalization — decided.** $c^{mot}=1-(\mathrm{IoU}+\phi_{ocm})/(1+\text{inertia})$, clipped
+   to $[0,1]$, where $\phi_{ocm}$ is OC-SORT's velocity-direction term already multiplied by inertia and
+   the detection score. Tested: $\lambda=0$ with an open gate reproduces stock OC-SORT's ids exactly, so the
+   affine map does not reorder anything. Best case ($\mathrm{IoU}=1$ plus the full angle bonus) is exactly 0.
+2. **Which stage gets appearance — decided: the first high-score stage only.** BYTE low-score and OCR
+   recovery stay motion-only, and do not touch appearance memory. New tracks initialise their template
+   from the creating detection when $r_j\ge\tau$.
+3. **Motion gate — implemented, untuned.** Pairs with $\mathrm{IoU}<\tau_{gate}$ (0.2) and matches with
+   fused cost $>\tau_{match}$ (0.9) are rejected; both are search spaces in §5.2. A strict gate limits what
+   appearance can recover, which is why $\tau_{gate}$ is on the tuning list.
+4. **Tracks without a template — decided:** that column keeps $c^{mot}$, and the appearance weight is
+   zeroed per column rather than per row (`fuse(..., has_appearance)`).
+5. **Overlap set — decided: every detection above the score floor** (0.1), not just the high-score set.
+   An occluder is often a low-score box, and it still overlaps the others. Measured effect: mean
+   $r_j$ over matched detections is 0.617–0.683, versus 0.810–0.854 under confidence-only reliability.
 
-### 4.3 Selective appearance memory
+### 4.3 Selective appearance memory — **[x]**
 After an accepted match $(i,j)$:
 ```
 if r_j >= tau:
@@ -183,14 +263,20 @@ if r_j >= tau:
 else:
     keep e_i unchanged (stays None if never initialized)
 ```
-- [ ] Ablation (ii) replaces the `if` with an unconditional update.
-- [ ] Ablation (iv) uses $r_j=s_j$, with everything else identical.
-- [ ] Log per sequence: the fraction of matches with $r_j\ge\tau$, the fraction of tracks that never get a template, and the mean $r_j$. In dense MOT20 crowds the overlap term may push most $r_j$ below $\tau$. The tracker would then fall back to motion-only exactly where appearance was meant to help, so report this rather than hide it.
+- [x] Ablation (ii) = `update: always` → `configs/methods/v2_adaptive_always.yaml`.
+- [x] Ablation (iv) = `reliability: conf` → `configs/methods/v4_conf_reliability.yaml`.
+- [x] Logging: every run writes `r_mean`, `r_p10`, `frac_below_tau`, `n_init/n_update/n_skipped`
+  into `results/<method>/<split>/run.json`. First dev measurement: mean $r$ is 0.62–0.68 with overlap
+  reliability, so at $\tau=0.5$ most updates get through — the concern about dense crowds pushing
+  everything below $\tau$ is not happening on MOT17 dev and still has to be checked on MOT20.
 
-### 4.4 Implementation route
+### 4.4 Implementation route — **[x]**
 - Subclass or patch OC-SORT's association step (`associate()` / first-stage cost) in `raocsort.py`. Reuse its Kalman filter, OCM, OCR, and lifecycle code unchanged.
 - One flag set drives all variants: `--app {off,fixed,adaptive}`, `--rel {overlap,conf}`, `--update {selective,always}`.
-- [ ] Unit tests: with `app=off` the output equals OC-SORT bit for bit on dev. With `app=fixed, λ=0` it also equals OC-SORT.
+- [x] Unit tests (`tests/test_tracker_equivalence.py`): `app=off` delegates to upstream `update`, so the
+  baseline cannot drift; with λ=0 and an open gate the fused path returns identical ids to stock OC-SORT
+  on a 40-frame synthetic sequence. Caveat recorded in the test: `app=off` is structural identity, the
+  λ=0 case is numerical.
 
 **Exit criteria:** the modified tracker runs on cached detections and embeddings, all unit and equivalence tests pass, and the logs show the reliability statistics.
 
@@ -211,6 +297,10 @@ else:
 | V3 | **full method** | shared | overlap | selective (τ) |
 | V4 | full method, confidence-only | shared | $s_j$ | selective (τ) |
 
+**Status 2026-11-17:** B1, B2, V1, V2, V3 and V4 are implemented and have been run on dev
+(`experiments/mot17_baselines_v1/`). B3 and B3' are **not wired** — `pt.track` raises for
+`name: deepocsort` rather than silently substituting something else.
+
 - B3' is the controlled comparison against the closest prior work. B3 shows what the released system does.
 - **Checked 2026-11-17:** Deep-OC-SORT's released ReID files are `mot17_sbs_S50.pth` and `mot20_sbs_S50.pth`, i.e. trained on the MOT17/MOT20 train sequences themselves, so B3 has the same detector-and-encoder leak as the original checkpoint choice. Its shared encoder is `osnet_ain_x1_0` with `osnet_ain_ms_d_c.pth.tar` (MSMT17 + Duke + CUHK, no MOT data) — that is the encoder this repo uses, so B3' and V1–V4 differ only in the association rule. Report B3 with that caveat attached, or drop it and keep B3'.
 - Document every component difference (CMC, new KF, AW, grid search). Camera motion compensation matters on the moving-camera held-out videos. Either add CMC to V1–V4 or report B3 with CMC off as well.
@@ -226,7 +316,13 @@ else:
 - [ ] Paired per-video differences for V3−V1, V3−V2, V3−V4, and V3−B3'.
 - [ ] With 3 + 4 videos, make no significance claims. If more labeled videos are added, bootstrap whole sequences, never frames.
 
-### 5.4 Occlusion-event analysis (`occlusion_events.py`)
+### 5.4 Occlusion-event analysis (`occlusion_events.py`) — **[~] protocol implemented, first run done**
+`python -m pt.occlusion_events --methods b2_ocsort v1_fixed_lambda v3_full --split mot17_dev`
+→ 587 events, 213 scored (166 censored: the identity never returns), 208 ineligible. Same-ID recovery
+0.784 (B2), 0.794 (V1), 0.784 (V3); lost rate 0.216 / 0.206 / 0.216. Unit-tested on synthetic
+sequences with scripted occlusions (`tests/test_occlusion_events.py`). Not yet frozen against a
+held-out run — the code is fixed, the numbers above are dev only.
+
 Freeze this protocol before evaluation:
 1. GT boxes for pedestrian-class targets come with a visibility column. An **event** is visibility < 0.5 for ≥ 3 consecutive annotated frames of one GT ID.
 2. Eligible: the GT ID was matched to a predicted ID (IoU ≥ 0.5, Hungarian per frame) in the last frame before the event.
@@ -275,7 +371,13 @@ No deadline appears in either document, so stage dates are left to the team.
 
 ## 8. Open decisions
 
-1. **Detector checkpoint (§1)**: this decides whether held-out results are clean. Recommended: **A₁** (swap the two released checkpoints between arms). Take **B** only if A₁'s MOT17-arm recall on dev is clearly worse than COCO's; take **A₂** (fine-tune on CrowdHuman) only if you need one detector across both arms and can spend 15–40 GPU-hours.
-2. $c^{mot}$ normalization and which OC-SORT stage gets appearance (§4.2, items 1–2).
-3. CMC: add it to the proposed variants or remove it from Deep OC-SORT (§5.1).
-4. Hardware used for the FPS numbers.
+1. ~~**Detector checkpoint (§1)**~~ — **resolved: A₁.** Visible-person recall on dev is 0.977, so the
+   fallback to B (COCO) is not needed; A₂ (CrowdHuman fine-tune) stays unnecessary unless the MOT20 arm
+   shows the MOT20-trained detector is weak on 4K crowds.
+2. ~~$c^{mot}$ normalization and which OC-SORT stage gets appearance~~ — **resolved**, see §4.2 items 1–2.
+3. ~~CMC~~ — still open, and now concrete: V1–V4 have no camera-motion compensation while Deep OC-SORT
+   ships it; MOT17-05 and the held-out 10/11/13 have moving cameras. Decide before B3 is wired.
+4. Hardware for FPS: RTX 4070 Ti 12 GB, 8 vCPU, 15 GiB RAM. Detection alone runs at ~2.5 min/1,000 frames
+   at 800×1440; MOT17-05's upscaling from 640×480 will dominate end-to-end latency.
+5. **New:** the tuning budget (§5.2) — how many configurations per method, and whether the
+   track-lifecycle parameters are shared across V1–V4 or tuned per variant. This is the next decision.
