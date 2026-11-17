@@ -88,7 +88,20 @@ Three videos: no significance claim is made. These are descriptions of three seq
 
 ![MOT20 HOTA](figures/hota_mot20.png)
 
-## 6. Occlusion events (dev)
+## 6. Occlusion events
+
+Visibility < 0.5 for >= 3 annotated frames; outcome measured in the first 5 frames after visibility returns. 'scored' excludes identities that never reappear.
+
+**held-out MOT17 (the meaningful one)**
+
+| method | events | scored | same-ID | changed | failed | same-ID rate | lost rate |
+|---|---|---|---|---|---|---|---|
+| OC-SORT | 497 | 176 | 117 | 47 | 12 | 0.665 | 0.335 |
+| V1 fixed λ | 497 | 177 | 120 | 45 | 12 | 0.678 | 0.322 |
+| V3 full | 497 | 177 | 122 | 43 | 12 | 0.689 | 0.311 |
+| V4 conf-only | 497 | 176 | 121 | 43 | 12 | 0.688 | 0.312 |
+
+**dev (tuning split)**
 
 | method | events | scored | same-ID | changed | failed | same-ID rate | lost rate |
 |---|---|---|---|---|---|---|---|
