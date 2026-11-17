@@ -1,0 +1,58 @@
+# Frozen after equal-budget tuning on mot17_dev (seed 20261117, 40 trials).
+# Do not edit: a change starts a new freeze.
+seed: 20261117
+paths:
+  root: .
+  data: data
+  det_cache: data/cache/dets
+  emb_cache: data/cache/emb
+  results: results
+  checkpoints: checkpoints
+  third_party: third_party
+detector:
+  id_mot17: yolo_x_mot20
+  id_mot20: yolo_x_mot17
+  yolox_exp: exps/example/mot/yolox_x_mix_mot20_ch.py
+  input_size:
+  - 800
+  - 1440
+  score_floor: 0.1
+  nms_thresh: 0.7
+encoder:
+  id: osnet_ain_ms_d_c
+  model: osnet_ain_x1_0
+  num_classes: 2510
+  crop_size:
+  - 256
+  - 128
+  batch_size: 128
+  l2_normalize: true
+tracker:
+  name: ocsort
+  det_thresh: 0.45
+  max_age: 30
+  min_hits: 1
+  iou_threshold: 0.3
+  delta_t: 3
+  inertia: 0.2
+  use_byte: false
+  lam: 0.75
+  alpha: 0.9
+  tau: 0.5
+  tau_gate: 0.2
+  tau_match: 0.9
+  reliability: overlap
+  update: selective
+  app: 'off'
+eval:
+  splits:
+  - mot17_dev
+  - mot17_heldout
+  - mot20_train
+  metrics:
+  - HOTA
+  - AssA
+  - DetA
+  - MOTA
+  - IDF1
+  - IDSW

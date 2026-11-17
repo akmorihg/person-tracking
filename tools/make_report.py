@@ -1,0 +1,259 @@
+"""Assemble REPORT.md and its figures from whatever result files exist.
+
+Every table is generated from the CSVs that the pipeline wrote, so the report cannot
+drift from the runs: if a stage has not been executed, its section says so.
+
+    python tools/make_report.py
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[1]
+REPORT_DIR = REPO / "report"
+FIG_DIR = REPORT_DIR / "figures"
+METHODS = ["b1_bytetrack", "b2_ocsort", "v1_fixed_lambda", "v2_adaptive_always",
+           "v3_full", "v4_conf_reliability"]
+LABELS = {"b1_bytetrack": "ByteTrack", "b2_ocsort": "OC-SORT", "v1_fixed_lambda": "V1 fixed λ",
+          "v2_adaptive_always": "V2 adaptive+always", "v3_full": "V3 full",
+          "v4_conf_reliability": "V4 conf-only"}
+COLORS = {"b1_bytetrack": "#7f8c8d", "b2_ocsort": "#2c3e50", "v1_fixed_lambda": "#2980b9",
+          "v2_adaptive_always": "#16a085", "v3_full": "#c0392b", "v4_conf_reliability": "#8e44ad"}
+
+
+def load_csv(path: Path) -> pd.DataFrame | None:
+    return pd.read_csv(path) if path.exists() else None
+
+
+def table(df: pd.DataFrame, cols: list[str], pct: bool = True) -> str:
+    head = "| method | " + " | ".join(cols) + " |"
+    sep = "|---" * (len(cols) + 1) + "|"
+    lines = [head, sep]
+    for _, r in df.iterrows():
+        cells = []
+        for c in cols:
+            v = r[c]
+            if c in ("IDSW", "MT", "ML", "Frag"):
+                cells.append(f"{int(v)}")
+            elif pct:
+                cells.append(f"{100 * v:.1f}")
+            else:
+                cells.append(f"{v:.3f}")
+        name = LABELS.get(r["method"], r["method"])
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def combined(df: pd.DataFrame) -> pd.DataFrame:
+    c = df[df.seq == "COMBINED"].copy()
+    c["order"] = c["method"].map({m: i for i, m in enumerate(METHODS)})
+    return c.sort_values("order")
+
+
+def fig_hota(df: pd.DataFrame, title: str, out: Path) -> None:
+    c = combined(df)
+    fig, ax = plt.subplots(figsize=(7, 3.2))
+    ax.bar([LABELS.get(m, m) for m in c["method"]], c["HOTA"] * 100,
+           color=[COLORS.get(m, "#555") for m in c["method"]])
+    ax.set_ylabel("HOTA (%)")
+    ax.set_title(title)
+    ax.tick_params(axis="x", rotation=20)
+    for i, v in enumerate(c["HOTA"] * 100):
+        ax.text(i, v + 0.3, f"{v:.1f}", ha="center", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+
+
+def fig_per_sequence(df: pd.DataFrame, out: Path) -> None:
+    per = df[df.seq != "COMBINED"].pivot_table(index="seq", columns="method", values="HOTA")
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    width = 0.8 / max(len(per.columns), 1)
+    for k, m in enumerate(per.columns):
+        ax.bar([i + k * width for i in range(len(per))], per[m] * 100, width,
+               label=LABELS.get(m, m), color=COLORS.get(m, "#555"))
+    ax.set_xticks([i + 0.4 - width / 2 for i in range(len(per))])
+    ax.set_xticklabels(per.index, rotation=15)
+    ax.set_ylabel("HOTA (%)")
+    ax.legend(fontsize=7, ncol=3)
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+
+
+def fig_speed(hota_csv: Path, runtime_csv: Path, out: Path) -> str:
+    if not runtime_csv.exists():
+        return "runtime not measured yet"
+    rt = pd.read_csv(runtime_csv).groupby("method")["fps"].mean().reset_index()
+    df = load_csv(hota_csv)
+    if df is None:
+        return "no accuracy table yet"
+    c = combined(df)[["method", "HOTA"]]
+    m = c.merge(rt, on="method", how="inner")
+    if m.empty:
+        return "no overlapping methods between accuracy and runtime"
+    fig, ax = plt.subplots(figsize=(5.2, 3.4))
+    for _, r in m.iterrows():
+        ax.scatter(r["fps"], r["HOTA"] * 100, s=70, color=COLORS.get(r["method"], "#555"))
+        ax.annotate(LABELS.get(r["method"], r["method"]), (r["fps"], r["HOTA"] * 100),
+                    textcoords="offset points", xytext=(5, 4), fontsize=8)
+    ax.set_xlabel("end-to-end FPS (single 4070 Ti, batch 1)")
+    ax.set_ylabel("HOTA (%)")
+    ax.set_title("accuracy vs speed")
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+    return ""
+
+
+def run() -> None:
+    REPORT_DIR.mkdir(exist_ok=True)
+    FIG_DIR.mkdir(exist_ok=True)
+    rep = REPO / "results" / "_reports"
+    dev = load_csv(rep / "mot17_dev_metrics.csv")
+    held = load_csv(rep / "mot17_heldout_metrics.csv")
+    mot20 = load_csv(rep / "mot20_train_metrics.csv")
+    tuning = load_csv(REPO / "results" / "_tuning" / "tuning_summary.csv")
+    runtime = load_csv(rep / "runtime.csv")
+    occ = json.loads((rep / "occlusion_events_mot17_dev.json").read_text()) \
+        if (rep / "occlusion_events_mot17_dev.json").exists() else None
+
+    parts = ["# Occlusion-aware person detection and tracking — results report", ""]
+    parts += ["Generated by `tools/make_report.py` from the result files in the repository. "
+              "Every number here is a **local evaluation on labelled MOT17/MOT20 train sequences**, "
+              "not an official test-server score (MOTChallenge submissions are closed).", ""]
+
+    parts += ["## 1. Setup", "",
+              "| item | value |", "|---|---|",
+              "| detector (MOT17 arm) | `yolo_x_mot20.pth.tar`, CrowdHuman + MOT20 train, no MOT17 exposure |",
+              "| detector (MOT20 arm) | `yolo_x_mot17.pth.tar`, CrowdHuman + MOT17 + Cityperson + ETHZ, no MOT20 exposure |",
+              "| input size | 800×1440 for both arms, score floor 0.1, NMS 0.7 |",
+              "| appearance encoder | `osnet_ain_x1_0`, MSMT17(+Duke/CUHK) weights, frozen, 256×128, 512-D |",
+              "| dev split | MOT17-02/04/05/09 (3,012 frames) |",
+              "| held-out split | MOT17-10/11/13 (2,304 frames) |",
+              "| MOT20 arm | MOT20-01/02/03/05 (8,931 frames) |",
+              "| hardware | RTX 4070 Ti 12 GB, 8 vCPU, 15 GiB RAM |",
+              "| interpolation | disabled everywhere; all trackers are online |", ""]
+
+    if tuning is not None:
+        parts += ["## 2. Tuning (dev only, equal budget)", "",
+                  f"40 trials per method, seed 20261117, identical lifecycle draws per trial index across "
+                  f"methods; objective HOTA on dev. Frozen configs in `configs/frozen/`.", "",
+                  "| method | best dev HOTA | IDF1 | IDSW | trials ok | frozen params |",
+                  "|---|---|---|---|---|---|"]
+        for _, r in tuning.iterrows():
+            parts.append(f"| {LABELS.get(r['method'], r['method'])} | {100*r['HOTA']:.2f} | "
+                         f"{100*r['IDF1']:.2f} | {int(r['IDSW'])} | {int(r['n_ok'])} | "
+                         f"`{r['params']}` |")
+        parts.append("")
+
+    if dev is not None:
+        fig_hota(dev, "dev (tuned on this split — optimistic)", FIG_DIR / "hota_dev.png")
+        fig_per_sequence(dev, FIG_DIR / "hota_per_sequence_dev.png")
+        parts += ["## 3. Dev split (tuning split, not evidence)", "",
+                  table(combined(dev), ["HOTA", "AssA", "DetA", "MOTA", "IDF1", "IDSW", "MT", "ML"]),
+                  "", f"![dev HOTA](figures/hota_dev.png)", "",
+                  "These numbers include the tuning split. They show the harness works and that the "
+                  "variants are in the right range; they say nothing about generalization.", ""]
+
+    if held is not None:
+        fig_hota(held, "held-out MOT17-10/11/13, frozen configs", FIG_DIR / "hota_heldout.png")
+        parts += ["## 4. Held-out MOT17 (10/11/13), frozen configs", "",
+                  table(combined(held), ["HOTA", "AssA", "DetA", "MOTA", "IDF1", "IDSW", "MT", "ML"]),
+                  "", f"![held-out HOTA](figures/hota_heldout.png)", ""]
+        per = held[held.seq != "COMBINED"].pivot_table(index="seq", columns="method", values="HOTA")
+        parts += ["| sequence | " + " | ".join(LABELS.get(m, m) for m in per.columns) + " |",
+                  "|---" * (len(per.columns) + 1) + "|"]
+        for seq in per.index:
+            parts.append(f"| {seq} | " + " | ".join(f"{100*per.loc[seq, m]:.1f}" for m in per.columns) + " |")
+        parts.append("")
+        parts += ["### Paired per-video differences (HOTA, percentage points)", "",
+                  "| comparison | 10 | 11 | 13 | mean |", "|---|---|---|---|---|"]
+        base = "b2_ocsort"
+        for m in METHODS:
+            if m == base or m not in per.columns:
+                continue
+            d = (per[m] - per[base]) * 100
+            parts.append(f"| {LABELS[m]} − OC-SORT | " + " | ".join(f"{d[s]:+.1f}" for s in per.index)
+                         + f" | {d.mean():+.1f} |")
+        parts += ["", "Three videos: no significance claim is made. These are descriptions of three "
+                  "sequences, and the sign of a difference in this table is not a result about the method.", ""]
+    else:
+        parts += ["## 4. Held-out MOT17", "", "Not run yet.", ""]
+
+    if mot20 is not None:
+        fig_hota(mot20, "MOT20 dense crowds, frozen configs", FIG_DIR / "hota_mot20.png")
+        parts += ["## 5. MOT20 (dense-crowd transfer)", "",
+                  table(combined(mot20), ["HOTA", "AssA", "DetA", "MOTA", "IDF1", "IDSW", "MT", "ML"]),
+                  "", f"![MOT20 HOTA](figures/hota_mot20.png)", ""]
+    else:
+        parts += ["## 5. MOT20", "", "Not run yet.", ""]
+
+    if occ is not None:
+        parts += ["## 6. Occlusion events (dev)", "",
+                  "| method | events | scored | same-ID | changed | failed | same-ID rate | lost rate |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for r in occ:
+            scored = r["same_id"] + r["changed_id"] + r["failed"]
+            parts.append(f"| {LABELS.get(r['method'], r['method'])} | {r['n_events']} | {scored} | "
+                         f"{r['same_id']} | {r['changed_id']} | {r['failed']} | "
+                         f"{r['same_id_rate']:.3f} | {r['lost_rate']:.3f} |")
+        parts.append("")
+
+    if runtime is not None:
+        parts += ["## 7. Runtime", "",
+                  "| method | sequence | frames | FPS | ms/frame | detect | embed | associate |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for _, r in runtime.iterrows():
+            parts.append(f"| {LABELS.get(r['method'], r['method'])} | {r['seq']} | {int(r['frames'])} | "
+                         f"{r['fps']:.1f} | {r['ms_per_frame']:.1f} | {r['detect_ms_mean']:.1f} | "
+                         f"{r['embed_ms_mean']:.1f} | {r['associate_ms_mean']:.1f} |")
+        msg = fig_speed(rep / "mot17_heldout_metrics.csv", rep / "runtime.csv",
+                        FIG_DIR / "accuracy_speed.png")
+        parts += ["", "Stage columns are mean milliseconds; warm-up frames excluded, batch size 1.", ""]
+        if not msg:
+            parts += ["![accuracy vs speed](figures/accuracy_speed.png)", ""]
+
+    parts += ["## 8. What the numbers do and do not support", "", _readme_note()]
+    parts += ["", "## 9. Reproducibility appendix", "",
+              "| artifact | command |", "|---|---|",
+              "| pinned third-party code | `./scripts/fetch_third_party.sh` (SHAs in `scripts/pins.env`) |",
+              "| data | `./scripts/download_data.sh && python scripts/verify_data.py` |",
+              "| weights | `./scripts/download_weights.sh` (sha256 in `checkpoints/MANIFEST.sha256`) |",
+              "| detections | `python -m pt.detect_yolox --split <split> --weights <ckpt> --out <dir> --input-size 800 1440` |",
+              "| embeddings | `python -m pt.embed_osnet --split <split> --dets <dir> --weights <osnet> --out <dir>` |",
+              "| tuning | `python -m pt.tune --trials 40 --seed 20261117` |",
+              "| tracking | `python -m pt.track --method configs/frozen/<m>.yaml --split <split>` |",
+              "| metrics | `python -m pt.evaluate --methods <m...> --split <split>` |",
+              "| occlusion | `python -m pt.occlusion_events --methods <m...> --split <split>` |",
+              "| runtime | `python -m pt.benchmark_fps --methods <m...>` |", ""]
+
+    (REPORT_DIR / "REPORT.md").write_text("\n".join(parts))
+    print(f"wrote {REPORT_DIR / 'REPORT.md'}")
+
+
+def _readme_note() -> str:
+    lines = [
+        "- Absolute HOTA/DetA are lower than published MOT17 test numbers because the detector is a "
+        "different checkpoint evaluated at 800x1440 on train sequences; the comparison that matters "
+        "is between methods, which all consume the same cached detections.",
+        "- The held-out split is three videos. Differences of a few tenths of a HOTA point are noise.",
+        "- The overlap term is a heuristic: an undetected occluder contributes nothing, and IoU "
+        "penalises the front person as much as the occluded one.",
+        "- Identity recovery is measured in frames, not seconds, across sequences with different fps.",
+        "- Fixed-lambda appearance and the reliability-scaled variants are compared under identical "
+        "budgets and identical cached detections; if the reliability term does not earn its place, "
+        "that is reported as the finding.",
+    ]
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    run()
