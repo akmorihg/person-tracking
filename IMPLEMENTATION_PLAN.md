@@ -27,18 +27,37 @@ The slides name `bytetrack_x_mot17.pth.tar`. The ByteTrack README (checked 2026-
 
 - `bytetrack_x_mot17`: *"Train on CrowdHuman, MOT17, Cityperson and ETHZ"*. It saw all of MOT17 train, **including 10, 11 and 13**.
 - `bytetrack_ablation`: *"Train on CrowdHuman and MOT17 half train"*. It saw the first half of **every** sequence, including 10, 11 and 13.
+- `bytetrack_x_mot20`: *"Train on CrowdHuman and MOT20"*. **No MOT17 exposure.**
+- `yolox_x_ch.py` + `tools/convert_crowdhuman_to_coco.py` exist in the repo: a CrowdHuman-only training recipe (trains on `ch_all`, validates on MOT17 half-val).
 
-Neither checkpoint fits the proposed sequence-level split, so the proposal's own audit fails as written. Pick one option before Stage 1 ends:
+So `bytetrack_x_mot17` leaks into all held-out videos of the MOT17 arm. Options:
 
-| Option | Detector | Leakage | Cost | What you can claim |
+| Option | Detector | Leakage | Compute on one 4070 Ti | What you can claim |
 |---|---|---|---|---|
-| **A (recommended)** | YOLOX-X trained on CrowdHuman + MOT17 dev videos (02/04/05/09) only | None on held-out | One detector training run (multi-GPU days) **[verify the compute you have]** | Clean held-out results |
-| B | COCO-pretrained YOLOX-X, person class only | None | Inference only | Clean but weaker detections, so DetA drops and more boxes are missed during occlusion |
-| C | `bytetrack_ablation` with the standard "half-val" protocol (tune on the first halves, test on the second halves) | Same videos in tune and test | Inference only | Comparable with the literature; not a sequence-level hold-out |
-| D | `bytetrack_x_mot17` as planned | Full held-out leakage | Inference only | Association comparison only; detections are optimistic, so label results "detector trained on eval videos" |
+| **A₁ (recommended)** | MOT17 arm: `bytetrack_x_mot20` (CrowdHuman + MOT20 train). MOT20 arm: `bytetrack_x_mot17` (CrowdHuman + MOT17 + Cityperson + ETHZ) | **Zero in both arms** — each arm's detector never saw that arm's videos | Downloads only | Clean held-out results, no training |
+| A₂ | Fine-tune COCO YOLOX-X on CrowdHuman only (`yolox_x_ch.py`) | Zero | ~15–40 h GPU to reach a 30-epoch equivalent; the shipped recipe is 80 epochs at batch 48 on 8 GPUs | Clean, one detector everywhere |
+| B | COCO-pretrained YOLOX-X, person class | Zero | Inference only | Clean; weakest detections, so most missed detections where the method must act |
+| C | `bytetrack_ablation` with the half-video split used in the literature | Same videos in tune and test | Inference only | Comparable with the literature; not a sequence-level hold-out |
+| D | `bytetrack_x_mot17` as planned | Full leakage into 10/11/13 | Inference only | Association comparison only; detections optimistic, so label it "detector trained on eval videos" |
 
-MOT20 is clean under all four options. None of these checkpoints was trained on MOT20 **[verify for A/B]**.
-Whatever you choose, run the same audit on Deep OC-SORT's ReID weights if you use them. Those weights may have been trained on MOT17/MOT20 train **[verify]**. The controlled comparison in §5 avoids this by giving every appearance-based tracker the same OSNet-MSMT17 encoder.
+Why not A as written (train on CrowdHuman + the four dev videos): the dev videos carry 3,012 frames / 78,380 boxes, and CrowdHuman is ~15k dense-crowd images, so the MOT frames barely move the mixture. You would pay 40–80 GPU-hours for the 80-epoch recipe — YOLOX-X runs ~793 GFLOPs/image forward at 800×1440, which on 11.4 GiB of usable VRAM allows batch 2–4, and 8 vCPU / 15 GiB RAM bottleneck the mosaic dataloader — to buy "one detector instead of two". A₁ buys the same zero leakage for a download.
+
+None of these checkpoints was trained on MOT20 except `bytetrack_x_mot20`, which is why the arms swap detectors. Run the same audit on Deep OC-SORT's ReID weights if you use them; they may come from MOT17/MOT20 train **[verify]**. The controlled comparison in §5 avoids this by giving every appearance-based tracker the same OSNet-MSMT17 encoder.
+
+### 1.1 Hardware (measured on this host, 2026-11-17)
+
+| Resource | Value | Consequence |
+|---|---|---|
+| GPU | 1× RTX 4070 Ti, compute capability 8.9, driver 595.99 | FP16/BF16 fine, no FP8 |
+| VRAM | 11,876 MiB total, 11,673 MiB allocatable (verified by CUDA allocation probe) | YOLOX-X batch 2–4 at 800×1440, est. |
+| CPU / RAM | 8 vCPU / 15 GiB | Mosaic dataloader will be the bottleneck; use ≤6 workers |
+| Disk | 32 GB free | MOT17 + MOT20 ≈ 10.5 GB compressed, ~14 GB extracted; delete archives, keep one variant per video |
+| Software | no torch, no CUDA toolkit, no Docker | Environment build is task 3.1 |
+
+### 1.2 Benchmark access
+
+The MOTChallenge site states the submission application is closed ("static replacement… submission and evaluation closed", archived leaderboard). All numbers in this project are local evaluations on labeled train videos; there is no official test score to obtain.
+
 
 ---
 
@@ -255,7 +274,7 @@ No deadline appears in either document, so stage dates are left to the team.
 
 ## 8. Open decisions
 
-1. **Detector checkpoint (§1)**: this decides whether held-out results are clean. Recommended: A if you have multi-GPU time, otherwise B.
+1. **Detector checkpoint (§1)**: this decides whether held-out results are clean. Recommended: **A₁** (swap the two released checkpoints between arms). Take **B** only if A₁'s MOT17-arm recall on dev is clearly worse than COCO's; take **A₂** (fine-tune on CrowdHuman) only if you need one detector across both arms and can spend 15–40 GPU-hours.
 2. $c^{mot}$ normalization and which OC-SORT stage gets appearance (§4.2, items 1–2).
 3. CMC: add it to the proposed variants or remove it from Deep OC-SORT (§5.1).
 4. Hardware used for the FPS numbers.
