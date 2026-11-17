@@ -38,11 +38,9 @@ def benchmark_of(seqs: list[str]) -> str:
 
 def _numpy_legacy_aliases() -> None:
     """The pinned TrackEval still calls np.float / np.int, removed in numpy 1.24."""
-    import numpy as np
+    from .compat import apply_legacy_numpy_aliases
 
-    for name, value in (("float", float), ("int", int), ("bool", bool)):
-        if not hasattr(np, name):
-            setattr(np, name, value)
+    apply_legacy_numpy_aliases()
 
 
 def _import_trackeval():

@@ -37,9 +37,14 @@ def load_encoder(weights: Path, model_name: str, num_classes: int, device: str =
                                          loss="softmax", pretrained=False)
     ckpt = torch.load(str(weights), map_location="cpu")
     state = ckpt.get("state_dict", ckpt)
+    # Deep-OC-SORT saves under DataParallel, so every key carries a "module." prefix.
+    state = {k[len("module."):] if k.startswith("module.") else k: v for k, v in state.items()}
     missing, unexpected = model.load_state_dict(state, strict=False)
-    if missing:
-        print(f"WARN missing keys ({len(missing)}): {missing[:3]} ...", file=sys.stderr)
+    # 'classifier' is expected to be unused; anything else missing is a wrong checkpoint.
+    bad = [k for k in missing if not k.startswith("classifier")]
+    if bad:
+        raise RuntimeError(f"encoder checkpoint does not match {model_name}: {len(bad)} missing keys, "
+                           f"e.g. {bad[:3]}")
     model.to(device).eval()
     return model, torch
 

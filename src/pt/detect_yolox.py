@@ -23,6 +23,11 @@ from . import io_mot
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BYTETRACK_ROOT = REPO_ROOT / "third_party" / "ByteTrack"
 
+# ImageNet statistics used by every YOLOX config in ByteTrack (yolox/exp/yolox_base.py).
+# They are not exposed as Exp attributes, so pass them explicitly to preproc().
+MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
 
 def _torch():
     try:
@@ -32,7 +37,7 @@ def _torch():
     return torch
 
 
-def load_model(weights: Path, exp_file: Path, device: str = "cuda"):
+def load_model(weights: Path, exp_file: Path, device: str = "cuda", input_size=None):
     torch = _torch()
     if str(BYTETRACK_ROOT) not in sys.path:
         sys.path.insert(0, str(BYTETRACK_ROOT))
@@ -41,6 +46,10 @@ def load_model(weights: Path, exp_file: Path, device: str = "cuda"):
     from yolox.utils import postprocess  # noqa: PLC0415
 
     exp = get_exp(str(exp_file), None)
+    if input_size is not None:
+        # One input size for both arms: the MOT20 exp ships 896x1600, the MOT17 one 800x1440,
+        # and the protocol forbids per-dataset settings.
+        exp.test_size = tuple(int(x) for x in input_size)
     model = exp.get_model()
     ckpt = torch.load(str(weights), map_location="cpu")
     state = ckpt.get("model", ckpt)
@@ -65,12 +74,14 @@ def detect_sequence(model, exp, preproc, postprocess, torch, seq_dir: Path, scor
         if img is None:
             raise ValueError(f"cannot read {p}")
         h0, w0 = img.shape[:2]
-        img_p, ratio = preproc(img, exp.test_size, exp.mean, exp.std)
+        img_p, ratio = preproc(img, exp.test_size, MEAN, STD)
         t = torch.from_numpy(img_p).unsqueeze(0).to(device)
         t = t.half() if device == "cuda" else t.float()
         with torch.no_grad():
             out = model(t)
-        out = postprocess(out, exp.num_classes, exp.test_conf, exp.nmsthre, class_agnostic=True)[0]
+        # ByteTrack's postprocess has no class_agnostic flag (unlike upstream YOLOX):
+        # columns are x1,y1,x2,y2,obj_conf,class_conf,class_id
+        out = postprocess(out, exp.num_classes, exp.test_conf, exp.nmsthre)[0]
         if out is None:
             continue
         out = out.float().cpu().numpy()
@@ -96,6 +107,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--score-floor", type=float, default=None)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--input-size", type=int, nargs=2, default=None,
+                    help="override the exp's test size (default: config detector.input_size)")
     args = ap.parse_args(argv)
 
     cfg = cfgmod.load(args.method)
@@ -108,7 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     weights = Path(args.weights)
     if not weights.exists():
         raise SystemExit(f"missing weights {weights}; run ./scripts/download_weights.sh")
-    model, exp, preproc, postprocess, torch = load_model(weights, exp_file, args.device)
+    input_size = args.input_size or det_cfg.get("input_size") or [800, 1440]
+    model, exp, preproc, postprocess, torch = load_model(weights, exp_file, args.device, input_size)
 
     split = Path(args.split)
     if not split.exists():

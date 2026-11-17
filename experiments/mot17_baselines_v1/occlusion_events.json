@@ -1,0 +1,113 @@
+[
+  {
+    "method": "b2_ocsort",
+    "n_events": 587,
+    "same_id": 167,
+    "changed_id": 32,
+    "failed": 14,
+    "n_censored": 166,
+    "n_ineligible": 208,
+    "same_id_rate": 0.784037558685446,
+    "lost_rate": 0.215962441314554,
+    "per_seq": {
+      "MOT17-02-DPM": {
+        "n_events": 150,
+        "same_id": 32,
+        "changed_id": 11,
+        "failed": 6
+      },
+      "MOT17-04-DPM": {
+        "n_events": 176,
+        "same_id": 73,
+        "changed_id": 4,
+        "failed": 1
+      },
+      "MOT17-05-DPM": {
+        "n_events": 193,
+        "same_id": 34,
+        "changed_id": 12,
+        "failed": 6
+      },
+      "MOT17-09-DPM": {
+        "n_events": 68,
+        "same_id": 28,
+        "changed_id": 5,
+        "failed": 1
+      }
+    }
+  },
+  {
+    "method": "v1_fixed_lambda",
+    "n_events": 587,
+    "same_id": 170,
+    "changed_id": 30,
+    "failed": 14,
+    "n_censored": 166,
+    "n_ineligible": 207,
+    "same_id_rate": 0.794392523364486,
+    "lost_rate": 0.205607476635514,
+    "per_seq": {
+      "MOT17-02-DPM": {
+        "n_events": 150,
+        "same_id": 34,
+        "changed_id": 9,
+        "failed": 6
+      },
+      "MOT17-04-DPM": {
+        "n_events": 176,
+        "same_id": 73,
+        "changed_id": 4,
+        "failed": 1
+      },
+      "MOT17-05-DPM": {
+        "n_events": 193,
+        "same_id": 33,
+        "changed_id": 14,
+        "failed": 6
+      },
+      "MOT17-09-DPM": {
+        "n_events": 68,
+        "same_id": 30,
+        "changed_id": 3,
+        "failed": 1
+      }
+    }
+  },
+  {
+    "method": "v3_full",
+    "n_events": 587,
+    "same_id": 167,
+    "changed_id": 31,
+    "failed": 15,
+    "n_censored": 166,
+    "n_ineligible": 208,
+    "same_id_rate": 0.784037558685446,
+    "lost_rate": 0.215962441314554,
+    "per_seq": {
+      "MOT17-02-DPM": {
+        "n_events": 150,
+        "same_id": 33,
+        "changed_id": 10,
+        "failed": 6
+      },
+      "MOT17-04-DPM": {
+        "n_events": 176,
+        "same_id": 72,
+        "changed_id": 5,
+        "failed": 1
+      },
+      "MOT17-05-DPM": {
+        "n_events": 193,
+        "same_id": 33,
+        "changed_id": 12,
+        "failed": 7
+      },
+      "MOT17-09-DPM": {
+        "n_events": 68,
+        "same_id": 29,
+        "changed_id": 4,
+        "failed": 1
+      }
+    }
+  }
+]

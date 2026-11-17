@@ -20,10 +20,24 @@ Proposal and slides: `proposal.pdf`, `project_presentation.pdf`.
 | `pt.trackers.RAOCSort` | **verified bit-identical to upstream OC-SORT** when appearance is off, and when `lam=0` with the gate open |
 | `pt.evaluate` (TrackEval wrapper) | **verified on synthetic GT**: perfect tracker → HOTA 100 / DetA 100 / IDF1 100; id-shuffled tracker → DetA 99.5, AssA 10.2, IDF1 23.6 |
 | `pt.occlusion_events` (visibility-event protocol) | **unit-tested** on synthetic sequences with scripted occlusions |
-| `scripts/verify_data.py` (dataset audit) | written, runs on the extracted data |
-| `pt.detect_yolox`, `pt.embed_osnet` | written, **not yet run** (needs torch + weights) |
-| Baselines B1/B2 on real data | pending detection cache |
-| B3/B3' (Deep OC-SORT), tuning, ablations | Stage 3 |
+| `scripts/verify_data.py` (dataset audit) | **passes** on MOT17 (7/7) and MOT20 (4/4) sequences against published frame counts, resolutions and box counts |
+| `pt.detect_yolox` | **ran**: dev detections cached with `yolo_x_mot20` at 800×1440, 88,730 boxes, visible-person recall 0.977 |
+| `pt.embed_osnet` | **ran**: 512-D embeddings aligned row-for-row with the detections |
+| Baselines B1/B2 + V1–V4 on dev | **ran** — see [`experiments/mot17_baselines_v1/`](experiments/mot17_baselines_v1/README.md) |
+| B3/B3' (Deep OC-SORT), tuning, held-out, MOT20 arm | Stage 3 |
+
+First real numbers on the dev split (untuned defaults, online, no interpolation):
+
+| method | HOTA | AssA | DetA | MOTA | IDF1 | IDSW |
+|---|---|---|---|---|---|---|
+| ByteTrack (B1) | 0.581 | 0.613 | 0.554 | 0.669 | 0.752 | 172 |
+| OC-SORT (B2) | 0.557 | 0.599 | 0.522 | 0.647 | 0.735 | 158 |
+| V1 fixed λ | 0.562 | 0.608 | 0.523 | 0.647 | 0.739 | 149 |
+| V3 full | 0.556 | 0.595 | 0.522 | 0.647 | 0.729 | 155 |
+
+Fixed-λ appearance helps OC-SORT slightly; the reliability-scaled variants do not beat it yet at
+default hyperparameters. Nothing is tuned, nothing is held out, and four videos cannot support a
+significance claim — the next stage is the tuning protocol in `IMPLEMENTATION_PLAN.md` §5.2.
 
 Run `make test` and `make harness-check` to reproduce the three verified rows above.
 

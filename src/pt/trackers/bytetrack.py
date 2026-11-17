@@ -32,6 +32,9 @@ class ByteTracker:
             raise FileNotFoundError(f"ByteTrack not found at {BT_ROOT}; run ./scripts/fetch_third_party.sh")
         if str(BT_ROOT) not in sys.path:
             sys.path.insert(0, str(BT_ROOT))
+        from pt.compat import apply_legacy_numpy_aliases
+
+        apply_legacy_numpy_aliases()
         from yolox.tracker.byte_tracker import BYTETracker
 
         self._impl = BYTETracker(
@@ -43,10 +46,11 @@ class ByteTracker:
     def update(self, output_results, img_info, img_size, embs=None):
         if output_results is None or len(output_results) == 0:
             output_results = np.zeros((0, 5), dtype=np.float64)
-        out = self._impl.update(np.asarray(output_results, dtype=np.float64), img_info, img_size)
-        tlwhs, scores, ids = out
-        if len(ids) == 0:
+        # ByteTrack.update returns a list of STrack objects (not tlwh/score/id arrays)
+        tracks = self._impl.update(np.asarray(output_results, dtype=np.float64), img_info, img_size)
+        if not tracks:
             return np.empty((0, 5))
-        tlwh = np.asarray(tlwhs, dtype=np.float64)
+        tlwh = np.asarray([t.tlwh for t in tracks], dtype=np.float64)
+        ids = np.asarray([t.track_id for t in tracks], dtype=np.float64)
         xyxy = np.column_stack([tlwh[:, 0], tlwh[:, 1], tlwh[:, 0] + tlwh[:, 2], tlwh[:, 1] + tlwh[:, 3]])
-        return np.column_stack([xyxy, np.asarray(ids, dtype=np.float64)])
+        return np.column_stack([xyxy, ids])

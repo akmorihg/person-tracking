@@ -23,6 +23,9 @@ def load():
         )
     if str(OCSORT_ROOT) not in sys.path:
         sys.path.insert(0, str(OCSORT_ROOT))
+    from pt.compat import apply_legacy_numpy_aliases
+
+    apply_legacy_numpy_aliases()
     from trackers.ocsort_tracker import association as assoc
     from trackers.ocsort_tracker import ocsort as ref
 
