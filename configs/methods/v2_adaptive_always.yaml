@@ -1,0 +1,10 @@
+# Method: v2_adaptive_always
+extends: configs/base.yaml
+
+tracker:
+  name: raocsort
+  app: adaptive
+  reliability: overlap
+  update: always
+  lam: 0.75
+  tau: 0.5

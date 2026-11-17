@@ -1,0 +1,59 @@
+# ---------------------------------------------------------------------------
+# Never committed. Everything here is fetched by scripts/ (reproducibility).
+# ---------------------------------------------------------------------------
+
+# Datasets (scripts/download_data.sh) ~11 GB raw, ~14 GB extracted
+data/
+
+# Pinned third-party code (scripts/fetch_third_party.sh), 300 MB
+third_party/
+
+# Model weights and detector checkpoints (scripts/download_weights.sh)
+checkpoints/
+*.pth
+*.pth.tar
+*.pt
+*.ckpt
+*.onnx
+*.engine
+*.tflite
+*.bin
+
+# Archives and caches
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+cache/
+results/
+runs/
+logs/
+*.npy
+*.npz
+*.pkl
+*.sqlite
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Keep the cheap provenance artifacts that belong in git
+!experiments/**/results.csv
+!experiments/**/README.md
+!data/.gitkeep

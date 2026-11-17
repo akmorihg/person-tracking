@@ -1,0 +1,9 @@
+# Method: b3p_deepocsort_shared
+extends: configs/base.yaml
+
+tracker:
+  name: deepocsort
+  # controlled comparison: same frozen encoder as V1-V4
+  reid: shared
+  cmc: true
+  interpolation: false

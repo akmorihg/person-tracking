@@ -1,0 +1,11 @@
+# Method: v3_full
+extends: configs/base.yaml
+
+tracker:
+  name: raocsort
+  app: adaptive
+  reliability: overlap
+  update: selective
+  lam: 0.75
+  tau: 0.5
+  alpha: 0.9

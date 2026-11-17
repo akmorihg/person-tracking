@@ -1,0 +1,6 @@
+# Method: b2_ocsort
+extends: configs/base.yaml
+
+tracker:
+  name: ocsort
+  app: off

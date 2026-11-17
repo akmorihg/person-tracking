@@ -1,0 +1,9 @@
+# Method: b3_deepocsort_released
+extends: configs/base.yaml
+
+tracker:
+  name: deepocsort
+  # as released: its own ReID weights (trained on MOT17/MOT20 train) + CMC on
+  reid: own
+  cmc: true
+  interpolation: false

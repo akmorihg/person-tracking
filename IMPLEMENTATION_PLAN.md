@@ -212,6 +212,7 @@ else:
 | V4 | full method, confidence-only | shared | $s_j$ | selective (τ) |
 
 - B3' is the controlled comparison against the closest prior work. B3 shows what the released system does.
+- **Checked 2026-11-17:** Deep-OC-SORT's released ReID files are `mot17_sbs_S50.pth` and `mot20_sbs_S50.pth`, i.e. trained on the MOT17/MOT20 train sequences themselves, so B3 has the same detector-and-encoder leak as the original checkpoint choice. Its shared encoder is `osnet_ain_x1_0` with `osnet_ain_ms_d_c.pth.tar` (MSMT17 + Duke + CUHK, no MOT data) — that is the encoder this repo uses, so B3' and V1–V4 differ only in the association rule. Report B3 with that caveat attached, or drop it and keep B3'.
 - Document every component difference (CMC, new KF, AW, grid search). Camera motion compensation matters on the moving-camera held-out videos. Either add CMC to V1–V4 or report B3 with CMC off as well.
 
 ### 5.2 Tuning protocol (dev videos only)

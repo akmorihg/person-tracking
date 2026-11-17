@@ -1,0 +1,8 @@
+# Method: v1_fixed_lambda
+extends: configs/base.yaml
+
+tracker:
+  name: raocsort
+  app: fixed
+  update: always
+  lam: 0.75

@@ -1,0 +1,5 @@
+# Tuning split. Frozen before held-out evaluation.
+MOT17-02-DPM
+MOT17-04-DPM
+MOT17-05-DPM
+MOT17-09-DPM

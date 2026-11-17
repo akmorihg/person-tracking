@@ -1,0 +1,5 @@
+# MOT20 labeled sequences (dense-crowd transfer arm)
+MOT20-01
+MOT20-02
+MOT20-03
+MOT20-05

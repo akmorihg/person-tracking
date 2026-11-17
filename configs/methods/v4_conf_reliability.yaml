@@ -1,0 +1,11 @@
+# Method: v4_conf_reliability
+extends: configs/base.yaml
+
+tracker:
+  name: raocsort
+  app: adaptive
+  reliability: conf
+  update: selective
+  lam: 0.75
+  tau: 0.5
+  alpha: 0.9
