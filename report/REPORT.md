@@ -113,7 +113,19 @@ Stage columns are mean milliseconds; warm-up frames excluded, batch size 1.
 
 ![accuracy vs speed](figures/accuracy_speed.png)
 
-## 8. What the numbers do and do not support
+## 8. Where the reliability term lands
+
+| split | detections sampled | mean r | median r | fraction r < 0.5 |
+|---|---|---|---|---|
+| dev | 6472 | 0.537 | 0.574 | 40.9% |
+| held-out | 2952 | 0.519 | 0.548 | 45.0% |
+| MOT20 | 26634 | 0.560 | 0.591 | 35.0% |
+
+![reliability](figures/reliability.png)
+
+At τ = 0.5 the selective gate rejects 41–45% of updates on MOT17 and 35% on MOT20 — i.e. it bites *less* in the dense-crowd set, not more as the plan expected. The likely reason is that MOT20 persons are large and close to the camera while the two boxes involved in a crossing still have moderate IoU, whereas MOT17's small distant persons produce near-identical boxes when they overlap. That hypothesis is not tested here; what the numbers do rule out is the fear that the overlap term would starve the memory on MOT20.
+
+## 9. What the numbers do and do not support
 
 - Absolute HOTA/DetA are lower than published MOT17 test numbers because the detector is a different checkpoint evaluated at 800x1440 on train sequences; the comparison that matters is between methods, which all consume the same cached detections.
 - The held-out split is three videos. Differences of a few tenths of a HOTA point are noise.
@@ -121,7 +133,7 @@ Stage columns are mean milliseconds; warm-up frames excluded, batch size 1.
 - Identity recovery is measured in frames, not seconds, across sequences with different fps.
 - Fixed-lambda appearance and the reliability-scaled variants are compared under identical budgets and identical cached detections; if the reliability term does not earn its place, that is reported as the finding.
 
-## 9. Reproducibility appendix
+## 10. Reproducibility appendix
 
 | artifact | command |
 |---|---|

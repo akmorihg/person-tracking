@@ -369,7 +369,11 @@ watched clips.
 - [ ] Related-work delta table comparing this method with Deep OC-SORT and OA-SORT on four questions: what sets the appearance weight, what gates memory updates, whether occlusion is modelled explicitly, and what is learned. If the overlap with OA-SORT turns out to be substantial, frame the work as a controlled empirical study, as the proposal itself says. (OA-SORT, CVPR 2026: obtain and read the paper first; it was not checked for this plan.)
 - [x] Figures: annotated clips for B2 and V3 on MOT17-13 and MOT20-02 (`report/clips/`), HOTA bar
   charts per split, per-sequence HOTA, accuracy–speed plot (`report/figures/`).
-- [ ] Missing: a $r_j$ histogram per dataset. The numbers exist in `run.json` but were not plotted.
+- [x] $r_j$ histogram per split (`report/figures/reliability.png`, §8 of the report). It contradicts the
+  expectation recorded in §4.3: the selective gate rejects 41–45% of updates on MOT17 but only 35% on
+  MOT20, so the overlap term does **not** starve the memory in dense crowds.
+- [ ] Still missing: a side-by-side occlusion clip (B2 vs V3 in one frame grid); the two clips exist
+  separately in `report/clips/`.
 - [ ] Failure analysis: similar clothing, long occlusions (beyond the Kalman horizon), camera motion, missed detections, and unreliable overlap. The overlap failure has two causes: occluders that were not detected, and IoU penalizing the front person as much as the occluded one.
 - [x] Every table in `report/REPORT.md` is labelled a local evaluation on labelled train sequences;
   the published test-server numbers from slide 3 appear nowhere in the results.
