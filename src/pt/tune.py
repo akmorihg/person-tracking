@@ -69,13 +69,22 @@ SPACES = {
 _STATE: dict = {}
 
 
-def draw_trials(method: str, n: int, seed: int) -> list[dict]:
-    """Trial i gets the same lifecycle draw for every method."""
+def draw_trials(method: str, n: int, seed: int, fixed_lifecycle: dict | None = None) -> list[dict]:
+    """Trial i gets the same lifecycle draw for every method.
+
+    With `fixed_lifecycle`, the shared track-lifecycle settings are *pinned* and only the
+    method-specific parameters are searched. The proposal requires the controlled
+    appearance variants to share encoder and track-lifecycle settings, so that the
+    comparison isolates the association rule rather than which lifecycle draw won on dev.
+    """
     out = []
     space = SPACES[method]
     for i in range(n):
-        life = {k: v[np.random.default_rng([seed, i, j]).integers(len(v))]
-                for j, (k, v) in enumerate(sorted(LIFECYCLE.items()))}
+        if fixed_lifecycle:
+            life = dict(fixed_lifecycle)
+        else:
+            life = {k: v[np.random.default_rng([seed, i, j]).integers(len(v))]
+                    for j, (k, v) in enumerate(sorted(LIFECYCLE.items()))}
         own = {k: v[np.random.default_rng([seed, i, 100 + j]).integers(len(v))]
                for j, (k, v) in enumerate(sorted(space.items()))}
         out.append({**life, **own})
@@ -157,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=20261117)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out", default="results/_tuning")
+    ap.add_argument("--fix-lifecycle", default=None,
+                    help="yaml whose track-lifecycle settings are pinned; only method params are searched")
+    ap.add_argument("--tag", default=None, help="suffix for the frozen configs, e.g. shared")
     args = ap.parse_args(argv)
 
     split = Path(args.split)
@@ -171,10 +183,16 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    fixed = None
+    if args.fix_lifecycle:
+        ref = cfgmod.load(args.fix_lifecycle)["tracker"]
+        fixed = {k: ref[k] for k in LIFECYCLE if k in ref}
+        print(f"pinned lifecycle from {args.fix_lifecycle}: {fixed}")
+
     tasks = []
     for method in args.methods:
         want_embs = method != "b2_ocsort" and not method.startswith("b1_")
-        for i, params in enumerate(draw_trials(method, args.trials, args.seed)):
+        for i, params in enumerate(draw_trials(method, args.trials, args.seed, fixed)):
             tasks.append((method, i, params, want_embs))
 
     tmp_root = Path(tempfile.mkdtemp(prefix="tune_", dir=os.environ.get("TMPDIR", "/tmp")))
@@ -203,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = cfgmod.load(f"configs/methods/{method}.yaml")
         cfg["tracker"].update(best_rec["params"])
         cfg.pop("_method_path", None)
-        frozen = Path("configs/frozen") / f"{method}.yaml"
+        frozen = Path("configs/frozen") / f"{method}{'_' + args.tag if args.tag else ''}.yaml"
         frozen.parent.mkdir(parents=True, exist_ok=True)
         header = (f"# Frozen after equal-budget tuning on mot17_dev (seed {args.seed}, "
                   f"{args.trials} trials).\n# Do not edit: a change starts a new freeze.\n")

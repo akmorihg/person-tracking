@@ -120,7 +120,20 @@ def run() -> None:
     dev = load_csv(rep / "mot17_dev_metrics.csv")
     held = load_csv(rep / "mot17_heldout_metrics.csv")
     mot20 = load_csv(rep / "mot20_train_metrics.csv")
-    tuning = load_csv(REPO / "results" / "_tuning" / "tuning_summary.csv")
+    # V1-V4 were re-tuned with the track-lifecycle settings pinned to OC-SORT's, so that the
+    # controlled variants differ only in the association rule (proposal requirement). B1/B2 keep
+    # their own first-run results.
+    tuning_first = load_csv(REPO / "results" / "_tuning" / "tuning_summary.csv")
+    tuning_shared = load_csv(REPO / "results" / "_tuning_shared" / "tuning_summary.csv")
+    tuning = None
+    if tuning_first is not None:
+        tuning = tuning_first.copy()
+        if tuning_shared is not None:
+            tuning = tuning[~tuning["method"].isin(tuning_shared["method"])]
+            tuning = pd.concat([tuning, tuning_shared], ignore_index=True)
+        order = {m: i for i, m in enumerate(METHODS)}
+        tuning["order"] = tuning["method"].map(order)
+        tuning = tuning.sort_values("order").drop(columns="order")
     runtime = load_csv(rep / "runtime.csv")
     occ = json.loads((rep / "occlusion_events_mot17_dev.json").read_text()) \
         if (rep / "occlusion_events_mot17_dev.json").exists() else None
@@ -144,8 +157,12 @@ def run() -> None:
 
     if tuning is not None:
         parts += ["## 2. Tuning (dev only, equal budget)", "",
-                  f"40 trials per method, seed 20261117, identical lifecycle draws per trial index across "
-                  f"methods; objective HOTA on dev. Frozen configs in `configs/frozen/`.", "",
+                  f"40 trials per method, seed 20261117, objective HOTA on dev. B1 and B2 search their own "
+                  f"parameters; V1-V4 then re-search with the track-lifecycle settings **pinned** to "
+                  f"OC-SORT's tuned values (`det_thresh` 0.45, `max_age` 30, `min_hits` 1, "
+                  f"`iou_threshold` 0.3, `inertia` 0.2) and only the association parameters free, so the "
+                  f"controlled variants differ from OC-SORT in the association rule alone. Frozen configs "
+                  f"in `configs/frozen/`, tagged `frozen-v1`.", "",
                   "| method | best dev HOTA | IDF1 | IDSW | trials ok | frozen params |",
                   "|---|---|---|---|---|---|"]
         for _, r in tuning.iterrows():
@@ -233,7 +250,8 @@ def run() -> None:
               "| tracking | `python -m pt.track --method configs/frozen/<m>.yaml --split <split>` |",
               "| metrics | `python -m pt.evaluate --methods <m...> --split <split>` |",
               "| occlusion | `python -m pt.occlusion_events --methods <m...> --split <split>` |",
-              "| runtime | `python -m pt.benchmark_fps --methods <m...>` |", ""]
+              "| runtime | `python -m pt.benchmark_fps --methods <m...>` |",
+              "| clips (not in git, 32 MB) | `python -m pt.visualize --results results/<m>/<split> --seq <seq> --out report/clips/<m>_<seq>.mp4 --scale 0.5` |", ""]
 
     (REPORT_DIR / "REPORT.md").write_text("\n".join(parts))
     print(f"wrote {REPORT_DIR / 'REPORT.md'}")

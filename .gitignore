@@ -53,6 +53,9 @@ htmlcov/
 .idea/
 .DS_Store
 
+# Video clips are large; regenerate them with pt.visualize (see report/REPORT.md section 9)
+report/clips/
+
 # Keep the cheap provenance artifacts that belong in git
 !experiments/**/results.csv
 !experiments/**/README.md

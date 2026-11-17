@@ -127,7 +127,9 @@ def main(argv: list[str] | None = None) -> int:
 
     rows = []
     for method in args.methods:
-        cfg_path = Path("configs/frozen") / f"{method}.yaml"
+        shared = Path("configs/frozen") / f"{method}_shared.yaml"
+        plain = Path("configs/frozen") / f"{method}.yaml"
+        cfg_path = shared if shared.exists() else plain
         cfg = cfgmod.load(cfg_path if cfg_path.exists() else f"configs/methods/{method}.yaml")
         for seq in args.seqs:
             print(f"{method} on {seq} ...", flush=True)

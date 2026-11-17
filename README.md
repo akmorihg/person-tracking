@@ -23,21 +23,30 @@ Proposal and slides: `proposal.pdf`, `project_presentation.pdf`.
 | `scripts/verify_data.py` (dataset audit) | **passes** on MOT17 (7/7) and MOT20 (4/4) sequences against published frame counts, resolutions and box counts |
 | `pt.detect_yolox` | **ran**: dev detections cached with `yolo_x_mot20` at 800×1440, 88,730 boxes, visible-person recall 0.977 |
 | `pt.embed_osnet` | **ran**: 512-D embeddings aligned row-for-row with the detections |
-| Baselines B1/B2 + V1–V4 on dev | **ran** — see [`experiments/mot17_baselines_v1/`](experiments/mot17_baselines_v1/README.md) |
-| B3/B3' (Deep OC-SORT), tuning, held-out, MOT20 arm | Stage 3 |
+| Baselines B1/B2 + V1–V4 on dev | **ran** — [`experiments/mot17_baselines_v1/`](experiments/mot17_baselines_v1/README.md) |
+| Equal-budget tuning + frozen configs | **done**, tag `frozen-v1`, `configs/frozen/` |
+| Held-out MOT17 (10/11/13) and MOT20 arm | **done**, frozen configs, [`report/REPORT.md`](report/REPORT.md) |
+| Occlusion events, runtime, report | **done** (dev + held-out tables, FPS, 5 figures, 4 clips) |
+| B3/B3' Deep OC-SORT | **not implemented** — the closest prior work is not measured here |
 
-First real numbers on the dev split (untuned defaults, online, no interpolation):
+### Results (frozen configs, lifecycle pinned to OC-SORT's for V1–V4)
 
-| method | HOTA | AssA | DetA | MOTA | IDF1 | IDSW |
-|---|---|---|---|---|---|---|
-| ByteTrack (B1) | 0.581 | 0.613 | 0.554 | 0.669 | 0.752 | 172 |
-| OC-SORT (B2) | 0.557 | 0.599 | 0.522 | 0.647 | 0.735 | 158 |
-| V1 fixed λ | 0.562 | 0.608 | 0.523 | 0.647 | 0.739 | 149 |
-| V3 full | 0.556 | 0.595 | 0.522 | 0.647 | 0.729 | 155 |
+Held-out MOT17-10/11/13:
 
-Fixed-λ appearance helps OC-SORT slightly; the reliability-scaled variants do not beat it yet at
-default hyperparameters. Nothing is tuned, nothing is held out, and four videos cannot support a
-significance claim — the next stage is the tuning protocol in `IMPLEMENTATION_PLAN.md` §5.2.
+| method | HOTA | AssA | DetA | IDF1 | IDSW |
+|---|---|---|---|---|---|
+| V3 full | **51.4** | **53.2** | 50.4 | **62.8** | 292 |
+| ByteTrack | 50.7 | 51.0 | 51.3 | 62.7 | 216 |
+| V4 conf-only | 50.4 | 51.3 | 50.3 | 61.5 | 335 |
+| OC-SORT | 49.7 | 50.1 | 50.3 | 60.3 | 364 |
+| V1 fixed λ | 49.3 | 48.7 | 50.5 | 59.9 | 296 |
+| V2 adaptive+always | 48.6 | 47.5 | 50.5 | 59.1 | 353 |
+
+MOT20 dense crowds: V3 59.8 HOTA / 2,794 IDSW vs OC-SORT 59.4 / 2,985; ByteTrack 60.7 / 2,046.
+
+V3 beats OC-SORT on both arms and beats its own confidence-only ablation (V4) by ~1 HOTA point, with
+DetA identical to within 0.002 across the controlled variants — the differences are in association.
+The effect is small, the splits are three and four videos, and no significance claim is made.
 
 Run `make test` and `make harness-check` to reproduce the three verified rows above.
 
