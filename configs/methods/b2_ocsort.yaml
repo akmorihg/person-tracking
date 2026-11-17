@@ -3,4 +3,4 @@ extends: configs/base.yaml
 
 tracker:
   name: ocsort
-  app: off
+  app: "off"

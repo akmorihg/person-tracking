@@ -35,7 +35,9 @@ def build_tracker(cfg: dict, frame_rate: float = 30.0):
         return RAOCSort(app="off", **common)
     if name == "raocsort":
         from .trackers.raocsort import RAOCSort
-        return RAOCSort(app=t.get("app", "adaptive"), reliability=t.get("reliability", "overlap"),
+        app = t.get("app", "adaptive")
+        app = "off" if app is False else str(app)   # YAML 1.1 parses bare `off` as False
+        return RAOCSort(app=app, reliability=t.get("reliability", "overlap"),
                         update=t.get("update", "selective"), lam=float(t.get("lam", 0.75)),
                         tau=float(t.get("tau", 0.5)), alpha=float(t.get("alpha", 0.9)),
                         tau_gate=float(t.get("tau_gate", 0.2)), tau_match=float(t.get("tau_match", 0.9)),
@@ -84,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--det-id", default=None, help="detector cache subfolder")
     ap.add_argument("--emb-id", default=None, help="encoder cache subfolder")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--data", default=None, help="data root override (default: configs/base.yaml)")
     ap.add_argument("--limit-frames", type=int, default=0)
     args = ap.parse_args(argv)
 
@@ -94,13 +97,15 @@ def main(argv: list[str] | None = None) -> int:
         split_path = Path("splits") / f"{args.split}.txt"
     seqs = [s for s in split_path.read_text().splitlines() if s.strip() and not s.startswith("#")]
 
-    data_root = cfgmod.resolve(cfg, "paths.data")
+    data_root = Path(args.data) if args.data else cfgmod.resolve(cfg, "paths.data")
     det_root = data_root / "cache" / "dets" / (args.det_id or cfg["detector"]["id_mot17"])
     emb_root = data_root / "cache" / "emb" / (args.emb_id or cfg["encoder"]["id"])
     out_dir = Path(args.out) if args.out else cfgmod.resolve(cfg, "paths.results") / method / split_path.stem
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    want_app = cfg["tracker"].get("app", "off") != "off"
+    # only the proposed tracker consumes embeddings; baselines ignore them
+    _app = cfg["tracker"].get("app", "off")
+    want_app = cfg["tracker"]["name"] == "raocsort" and ("off" if _app is False else str(_app)) != "off"
     manifest = {"method": method, "config": cfg, "split": str(split_path), "sequences": {}}
     all_stats = []
 

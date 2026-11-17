@@ -47,7 +47,7 @@ tracker:
   tau_match: 0.9     # reject accepted matches with fused cost above this
   reliability: overlap   # overlap | conf
   update: selective      # selective | always
-  app: adaptive          # off | fixed | adaptive
+  app: adaptive          # "off" | fixed | adaptive  (quote "off": YAML reads bare off as False)
 
 eval:
   splits: [mot17_dev, mot17_heldout, mot20_train]

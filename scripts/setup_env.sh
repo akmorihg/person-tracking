@@ -17,8 +17,14 @@ uv pip install -q -e ".[dev]"
 
 if [ "$WITH_TORCH" = 1 ]; then
   # CUDA 12.1 wheels: works on the RTX 4070 Ti (sm_89), driver 595.x or newer.
-  uv pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cu121
+  # pypi.nvidia.com occasionally times out; uv caches partial downloads, so just retry.
+  for i in 1 2 3; do
+    uv pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cu121 && break
+    echo "torch download failed (attempt $i), retrying"; sleep 5
+  done
   uv pip install -q opencv-python-headless gdown
+  # ByteTrack's tracker imports cv2, lap and cython_bbox even for numpy-only association.
+  uv pip install -q lap cython-bbox
 fi
 
 ./scripts/fetch_third_party.sh
