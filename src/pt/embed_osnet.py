@@ -25,17 +25,53 @@ from .paths import third_party
 REID_ROOT = third_party("deep-person-reid")
 
 
+def build_encoder_model(model_name: str, num_classes: int, loss: str = "softmax"):
+    """Instantiate a torchreid model *without* importing the `torchreid` package.
+
+    `torchreid/__init__.py` imports every dataset and the training engine, which drags in optional
+    dependencies the bot never uses (`gdown` via University1652, `tensorboard` via the engine).
+    The model modules themselves import only torch, so the file defining the requested factory is
+    loaded directly. Falls back to the normal package import (with a clear message) if the model
+    family turns out to need package-relative imports.
+    """
+    import importlib.util
+
+    models_dir = REID_ROOT / "torchreid" / "models"
+    if not models_dir.is_dir():
+        raise FileNotFoundError(f"torchreid models not found at {models_dir}; "
+                                f"run ./scripts/fetch_third_party.sh")
+    for py in sorted(models_dir.glob("*.py")):
+        text = py.read_text(encoding="utf-8", errors="ignore")
+        if f"def {model_name}(" not in text:
+            continue
+        spec = importlib.util.spec_from_file_location(f"_torchreid_{py.stem}", py)
+        if spec is None or spec.loader is None:
+            break
+        module = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(module)
+        except ImportError as exc:
+            print(f"direct load of {py.name} failed ({exc}); falling back to package import",
+                  file=sys.stderr)
+            break
+        factory = getattr(module, model_name)
+        return factory(num_classes=num_classes, pretrained=False, loss=loss)
+
+    if str(REID_ROOT) not in sys.path:
+        sys.path.insert(0, str(REID_ROOT))
+    import torchreid  # noqa: PLC0415
+
+    return torchreid.models.build_model(name=model_name, num_classes=num_classes, loss=loss,
+                                        pretrained=False)
+
+
 def load_encoder(weights: Path, model_name: str, num_classes: int, device: str = "cuda"):
     try:
         import torch  # noqa: PLC0415
     except ImportError as e:  # pragma: no cover
         raise SystemExit("torch is not installed: run ./scripts/setup_env.sh --torch") from e
-    if str(REID_ROOT) not in sys.path:
-        sys.path.insert(0, str(REID_ROOT))
-    import torchreid  # noqa: PLC0415
 
-    model = torchreid.models.build_model(name=model_name, num_classes=num_classes,
-                                         loss="softmax", pretrained=False)
+    model = build_encoder_model(model_name, num_classes)
     ckpt = torch.load(str(weights), map_location="cpu")
     state = ckpt.get("state_dict", ckpt)
     # Deep-OC-SORT saves under DataParallel, so every key carries a "module." prefix.
