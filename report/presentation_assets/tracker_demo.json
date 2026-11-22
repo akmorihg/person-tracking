@@ -1,0 +1,33 @@
+{
+  "kind": "Synthetic tracker demonstration; not a learned-model or benchmark run",
+  "tracker_config": "configs/frozen/v3_full_shared.yaml",
+  "upstream_ocsort_sha": "8462e7e729a93ccd3bd995c0a79a890336cb3a0b",
+  "inputs": "Scripted boxes, confidence 0.92, and synthetic 512-D features",
+  "frames": 240,
+  "fps": 30,
+  "seconds": 8,
+  "missed_detection_frames": [
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136
+  ],
+  "ids": {
+    "A": [
+      1
+    ],
+    "B": [
+      2
+    ]
+  },
+  "all_identities_preserved": true,
+  "track_output_rows": 468
+}
