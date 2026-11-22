@@ -226,6 +226,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--emb-weights", default=os.environ.get("BOT_EMB_WEIGHTS", "checkpoints/osnet_ain_ms_d_c.pth.tar"))
     ap.add_argument("--max-seconds", type=float, default=float(os.environ.get("BOT_MAX_SECONDS", 30)))
     ap.add_argument("--max-side", type=int, default=int(os.environ.get("BOT_MAX_SIDE", 1280)))
+    ap.add_argument("--device", default=os.environ.get("BOT_DEVICE", "auto"),
+                    help="cpu | cuda | auto (default: $BOT_DEVICE or auto)")
     ap.add_argument("--once", action="store_true", help="handle one batch of updates and exit")
     ap.add_argument("--check", action="store_true", help="verify token and models, then exit")
     args = ap.parse_args(argv)
@@ -237,6 +239,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     api = TelegramAPI(token)
 
+    import torch
+
+    device = args.device
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+
     from . import config as cfgmod
 
     cfg = cfgmod.load(args.config)
@@ -246,17 +254,21 @@ def main(argv: list[str] | None = None) -> int:
         me = api.call("getMe")
         print(f"token ok: @{me['username']} (id {me['id']})")
         print(f"config : {args.config}")
+        print(f"device : {device} (requested {args.device}, torch {torch.__version__})")
+        print(f"cuda   : available={torch.cuda.is_available()}")
         print(f"weights: {Path(args.det_weights).exists()}, {Path(args.emb_weights).exists()}")
+        if device == "cpu":
+            print("WARNING: CPU inference runs at roughly 1-2 FPS; keep clips short.")
         return 0
 
     from .live import build_live_tracker
 
     def tracker_factory():
-        return build_live_tracker(cfg, args.det_weights, args.emb_weights)
+        return build_live_tracker(cfg, args.det_weights, args.emb_weights, device=device)
 
     method_label = Path(args.config).stem
     print(f"listening as @{api.call('getMe')['username']} · method {method_label} · "
-          f"max {int(args.max_seconds)} s per video", flush=True)
+          f"device {device} · max {int(args.max_seconds)} s per video", flush=True)
 
     offset = None
     workdir = Path(tempfile.mkdtemp(prefix="tg_track_", dir=os.environ.get("TMPDIR")))

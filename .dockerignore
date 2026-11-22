@@ -1,0 +1,20 @@
+# Huge and mounted at run time instead of baked in
+data/
+checkpoints/
+third_party/
+results/
+report/clips/
+.venv/
+venv/
+
+# Not needed inside the container
+.git/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.zip
+*.mp4
+*.png
+
+# Secrets must never enter a build context
+.env

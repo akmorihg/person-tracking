@@ -1,0 +1,34 @@
+# Telegram demo bot, CPU-safe default.
+#
+#   ./scripts/setup_docker.sh            # once: docker group + NVIDIA container toolkit
+#   docker compose up -d --build         # CPU (works anywhere)
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build   # GPU
+#   docker compose logs -f
+#   docker compose down
+services:
+  bot:
+    build: .
+    image: person-tracking-bot:latest
+    container_name: pt-bot
+    env_file: .env
+    environment:
+      # cpu | cuda | auto; the gpu override file sets cuda
+      BOT_DEVICE: ${BOT_DEVICE:-cpu}
+      TMPDIR: /tmp
+    volumes:
+      # Pinned third-party code and the weights stay on the host: mounted read-only.
+      - ./third_party:/app/third_party:ro
+      - ./checkpoints:/app/checkpoints:ro
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-m", "pt.telegram_bot", "--check"]
+      interval: 5m
+      timeout: 90s
+      retries: 3
+      start_period: 60s

@@ -184,10 +184,20 @@ using the frozen V3 configuration and the same tracker the report measures — o
 embeddings are computed on the fly instead of read from a cache.
 
 ```bash
-cp .env.example .env          # then put the BotFather token in .env (gitignored)
-./scripts/run_bot.sh --check  # token + weights
-./scripts/run_bot.sh          # long polling; Ctrl-C to stop
+cp .env.example .env                       # BotFather token in .env (gitignored)
+sudo ./scripts/setup_docker.sh             # once: docker group + NVIDIA container toolkit
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+docker compose logs -f
 ```
+
+`docker compose up -d --build` alone runs it on CPU (works anywhere, ~1–2 FPS); the GPU override
+adds the NVIDIA device reservation and sets `BOT_DEVICE=cuda`. `third_party/` and `checkpoints/`
+are mounted read-only — the image stays small and the pins and weights stay on the host. The
+entrypoint refuses to start, with a message naming the missing mount, if either is absent.
+
+**One poller at a time.** Telegram allows a single `getUpdates` consumer; if the venv version
+(`python -m pt.telegram_bot`) is still running while the container starts, both see
+`409 Conflict`. Stop the host process before bringing the container up.
 
 - **Limits**: Telegram lets a bot download at most 20 MB, so bigger files are refused with an
   explanation; `BOT_MAX_SECONDS` (default 30) cuts long clips and the reply says so.
@@ -197,9 +207,10 @@ cp .env.example .env          # then put the BotFather token in .env (gitignored
 - **Tests**: `tests/test_live.py` (video in → video out with a stubbed detector) and
   `tests/test_telegram_bot.py` (message handling against a fake API); no network needed.
 
-The token is read from `TELEGRAM_BOT_TOKEN` only. `.env` is gitignored — the token is never in git,
-never printed, and never included in an error message. If this token has been shared anywhere else,
-revoke it with BotFather and write the new one to `.env`.
+The token is read from `TELEGRAM_BOT_TOKEN` only, injected through `env_file: .env`; it is not baked
+into the image (`.dockerignore` excludes `.env` and the build context never sees it). `.env` is
+gitignored — the token is never in git, never printed, and never included in an error message. If
+this token has been shared anywhere else, revoke it with BotFather and write the new one to `.env`.
 
 ## Known limitations
 
