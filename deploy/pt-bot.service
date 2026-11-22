@@ -1,0 +1,23 @@
+# systemd unit for the Telegram demo bot.
+#   sudo cp deploy/pt-bot.service /etc/systemd/system/pt-bot.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now pt-bot
+#   journalctl -u pt-bot -f
+# Adjust User/WorkingDirectory and the python path to your checkout.
+[Unit]
+Description=Person-tracking Telegram demo bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hermes
+WorkingDirectory=/home/hermes/person-tracking
+EnvironmentFile=/home/hermes/person-tracking/.env
+ExecStart=/home/hermes/person-tracking/.venv/bin/python -m pt.telegram_bot
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -142,6 +142,8 @@ src/pt/
   evaluate.py                TrackEval wrapper (symlinked tree, in-process metrics)
   occlusion_events.py        visibility-event protocol
   track.py, detect_yolox.py, embed_osnet.py
+  live.py                    no-cache path for one video (decode → detect → embed → track → draw)
+  telegram_bot.py            the demo bot (long polling, 20 MB limit, progress edits)
   synthetic.py               MOT17-shaped fixtures for tests only
 tests/                       32 tests; no dataset required
 tools/harness_selfcheck.py   end-to-end TrackEval check on synthetic GT
@@ -174,6 +176,30 @@ Variants (see `configs/methods/`): V1 fixed λ, V2 adaptive + always-update, V3 
 (selective updates), V4 confidence-only reliability.
 
 ---
+
+## Live demo bot (Telegram)
+
+`@cv_person_track_bot` takes a video and returns it with tracked person boxes and persistent ids,
+using the frozen V3 configuration and the same tracker the report measures — only detections and
+embeddings are computed on the fly instead of read from a cache.
+
+```bash
+cp .env.example .env          # then put the BotFather token in .env (gitignored)
+./scripts/run_bot.sh --check  # token + weights
+./scripts/run_bot.sh          # long polling; Ctrl-C to stop
+```
+
+- **Limits**: Telegram lets a bot download at most 20 MB, so bigger files are refused with an
+  explanation; `BOT_MAX_SECONDS` (default 30) cuts long clips and the reply says so.
+- **Speed**: 1080p is resized to 1280 px on the long side, ~5–9 FPS end to end on the 4070 Ti, so a
+  20 s clip answers in about 1–2 minutes. The bot posts progress and keeps the chat "uploading".
+- **Config**: `BOT_METHOD`, `BOT_MAX_SECONDS`, `BOT_MAX_SIDE`, weights paths — all overridable in `.env`.
+- **Tests**: `tests/test_live.py` (video in → video out with a stubbed detector) and
+  `tests/test_telegram_bot.py` (message handling against a fake API); no network needed.
+
+The token is read from `TELEGRAM_BOT_TOKEN` only. `.env` is gitignored — the token is never in git,
+never printed, and never included in an error message. If this token has been shared anywhere else,
+revoke it with BotFather and write the new one to `.env`.
 
 ## Known limitations
 
