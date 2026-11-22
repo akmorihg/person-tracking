@@ -14,8 +14,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-TRACKEVAL_ROOT = REPO_ROOT / "third_party" / "TrackEval"
+from .paths import third_party
+
+TRACKEVAL_ROOT = third_party("TrackEval")
 
 KEYS = {
     "HOTA": ["HOTA", "AssA", "DetA", "AssRe", "AssPr", "LocA"],

@@ -20,8 +20,10 @@ import numpy as np
 from . import config as cfgmod
 from . import io_mot
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-BYTETRACK_ROOT = REPO_ROOT / "third_party" / "ByteTrack"
+from .paths import third_party
+
+REPO_ROOT = third_party("ByteTrack").parents[1]
+BYTETRACK_ROOT = third_party("ByteTrack")
 
 # ImageNet statistics used by every YOLOX config in ByteTrack (yolox/exp/yolox_base.py).
 # They are not exposed as Exp attributes, so pass them explicitly to preproc().

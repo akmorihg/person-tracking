@@ -11,8 +11,10 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-OCSORT_ROOT = REPO_ROOT / "third_party" / "OC_SORT"
+from ..paths import repo_root, third_party  # noqa: E402
+
+REPO_ROOT = repo_root()
+OCSORT_ROOT = third_party("OC_SORT")
 
 
 @lru_cache(maxsize=1)

@@ -23,7 +23,9 @@ from . import io_mot
 from .embed_osnet import load_encoder
 from .track import build_tracker
 
-REPO = Path(__file__).resolve().parents[2]
+from .paths import repo_root
+
+REPO = repo_root()
 
 
 def _p95(xs):

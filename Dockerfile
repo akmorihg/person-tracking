@@ -5,7 +5,8 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    TMPDIR=/tmp
+    TMPDIR=/tmp \
+    PT_ROOT=/app
 
 # ffmpeg for H.264 (Telegram plays that inline), build-essential + headers for cython-bbox,
 # libgl/libglib for OpenCV.
@@ -20,7 +21,7 @@ RUN pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.py
 
 # Runtime deps. ByteTrack's tracker imports cv2/lap/cython_bbox even for numpy-only association.
 RUN pip install numpy scipy pandas pyyaml tqdm filterpy pycocotools loguru thop tabulate lap \
-                cython cython-bbox opencv-python-headless requests
+                cython cython-bbox opencv-python-headless requests tensorboard h5py pillow six
 
 COPY pyproject.toml README.md ./
 COPY src ./src

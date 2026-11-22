@@ -45,5 +45,8 @@ bot-down:
 bot-check:
 	docker compose run --rm bot python -m pt.telegram_bot --check
 
+bot-selftest:
+	docker compose run --rm bot python -m pt.telegram_bot --selftest
+
 clean-env:
 	rm -rf .venv

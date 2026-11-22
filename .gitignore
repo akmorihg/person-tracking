@@ -60,3 +60,8 @@ report/clips/
 !experiments/**/results.csv
 !experiments/**/README.md
 !data/.gitkeep
+
+# setuptools build artefacts from in-repo installs
+build/
+dist/
+*.egg-info/

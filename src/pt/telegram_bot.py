@@ -219,6 +219,41 @@ def handle_message(api: TelegramAPI, tracker_factory, message: dict, workdir: Pa
                 pass
 
 
+def _selftest(cfg, det_weights: str, emb_weights: str, device: str, config: str) -> int:
+    """Build the tracker and run it on a synthetic clip: proves models, paths, ffmpeg and GPU."""
+    import cv2
+    import numpy as np
+
+    from .live import build_live_tracker
+    from .paths import repo_root, third_party
+
+    print(f"repo root : {repo_root()}")
+    for name in ("ByteTrack", "deep-person-reid", "OC_SORT"):
+        print(f"third_party: {name:16s} {third_party(name).is_dir()}")
+    print(f"config    : {config}")
+    print(f"device    : {device}")
+
+    workdir = Path(tempfile.mkdtemp(prefix="selftest_", dir=os.environ.get("TMPDIR")))
+    src, dst = workdir / "in.mp4", workdir / "out.mp4"
+    w = cv2.VideoWriter(str(src), cv2.VideoWriter_fourcc(*"mp4v"), 10.0, (320, 240))
+    assert w.isOpened(), "cv2 VideoWriter could not open mp4v"
+    for i in range(12):
+        frame = np.full((240, 320, 3), 40, np.uint8)
+        x = 20 + 20 * i
+        cv2.rectangle(frame, (x, 60), (x + 40, 150), (220, 220, 220), -1)
+        w.write(frame)
+    w.release()
+
+    t0 = time.time()
+    tracker = build_live_tracker(cfg, det_weights, emb_weights, device=device)
+    print(f"models loaded in {time.time() - t0:.1f}s")
+    stats = tracker.process(src, dst, max_seconds=5, max_side=640)
+    print(json.dumps(stats, indent=2))
+    ok = dst.exists() and stats["frames"] == 12
+    print("SELFTEST", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default=os.environ.get("BOT_METHOD", "configs/frozen/v3_full_shared.yaml"))
@@ -229,7 +264,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--device", default=os.environ.get("BOT_DEVICE", "auto"),
                     help="cpu | cuda | auto (default: $BOT_DEVICE or auto)")
     ap.add_argument("--once", action="store_true", help="handle one batch of updates and exit")
-    ap.add_argument("--check", action="store_true", help="verify token and models, then exit")
+    ap.add_argument("--check", action="store_true", help="verify token, paths and device, then exit")
+    ap.add_argument("--selftest", action="store_true",
+                    help="load the models and track a synthetic clip (no Telegram); use it to test an image")
     args = ap.parse_args(argv)
 
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -249,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = cfgmod.load(args.config)
     cfg["_method_path"] = args.config
+
+    if args.selftest:
+        return _selftest(cfg, args.det_weights, args.emb_weights, device, args.config)
 
     if args.check:
         me = api.call("getMe")

@@ -199,6 +199,14 @@ entrypoint refuses to start, with a message naming the missing mount, if either 
 (`python -m pt.telegram_bot`) is still running while the container starts, both see
 `409 Conflict`. Stop the host process before bringing the container up.
 
+**Verifying an image without sending a video** — `make bot-selftest` runs the tracker on a synthetic
+clip inside the container and prints the resolved paths, the device and the throughput. It exists
+because the first image failed after deploy: the package installs into site-packages, so the old
+`Path(__file__).parents[2]` pointed at `/usr/local/lib/python3.11` instead of `/app`, and
+`import yolox` died with `ModuleNotFoundError`. Paths now resolve through `pt.paths.repo_root()`
+(`$PT_ROOT` first, then the nearest ancestor holding `third_party/` and `configs/`), and the image
+sets `PT_ROOT=/app`.
+
 - **Limits**: Telegram lets a bot download at most 20 MB, so bigger files are refused with an
   explanation; `BOT_MAX_SECONDS` (default 30) cuts long clips and the reply says so.
 - **Speed**: 1080p is resized to 1280 px on the long side, ~5–9 FPS end to end on the 4070 Ti, so a

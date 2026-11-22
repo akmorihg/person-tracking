@@ -20,8 +20,9 @@ import numpy as np
 from . import config as cfgmod
 from . import io_mot
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-REID_ROOT = REPO_ROOT / "third_party" / "deep-person-reid"
+from .paths import third_party
+
+REID_ROOT = third_party("deep-person-reid")
 
 
 def load_encoder(weights: Path, model_name: str, num_classes: int, device: str = "cuda"):

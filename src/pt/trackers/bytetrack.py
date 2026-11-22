@@ -6,8 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-BT_ROOT = REPO_ROOT / "third_party" / "ByteTrack"
+from ..paths import third_party
+
+BT_ROOT = third_party("ByteTrack")
 
 
 class _Args:
