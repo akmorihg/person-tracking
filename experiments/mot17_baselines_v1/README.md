@@ -1,5 +1,9 @@
 # mot17_baselines_v1
 
+> **Superseded.** These are the untuned first-run numbers from 2026-11-17, kept as the record of
+> the harness bring-up. Tuning, frozen configs, held-out and MOT20 results, and the component study
+> are in [`report/REPORT.md`](../../report/REPORT.md).
+
 **Question.** Do the harness, the detector swap (A1) and the four proposed variants run end to
 end on real data, and where do the untuned defaults land relative to the baselines?
 

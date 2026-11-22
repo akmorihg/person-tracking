@@ -118,11 +118,32 @@ def _init(seqs, det_root, emb_root, data_root, tmp_root, method_cfgs):
         }
 
 
+def run_sequences(cfg, seqs, data, want_embs, out_dir, tracker_factory=None) -> None:
+    """Track each sequence with its *own* tracker instance and its own frame rate.
+
+    Reusing one tracker across videos carries Kalman state, track ids and appearance memory
+    between unrelated scenes, and ByteTrack scales its lost-track buffer by fps
+    (MOT17-05 is 14 fps, MOT17-13 is 25, dev is 30). This is the corrected path the tuner uses.
+    """
+    from .track import build_tracker as default_factory
+    from .track import run_sequence
+
+    factory = tracker_factory or default_factory
+    out_dir = Path(out_dir)
+    for seq in seqs:
+        d = data[seq]
+        tracker = factory(cfg, frame_rate=d["info"].frame_rate)
+        rows, _ = run_sequence(tracker, d["dets"], d["embs"] if want_embs else None,
+                               d["info"], float(cfg["detector"]["score_floor"]))
+        io_mot.write_results(out_dir / f"{seq}.txt", rows[:, 0], rows[:, 1],
+                             rows[:, 2:6], np.ones(len(rows)))
+
+
 def _trial(task) -> dict:
     method, trial_id, params, want_embs = task
     from . import evaluate as evalmod
     from .config import _deep_merge
-    from .track import build_tracker, run_sequence
+    from .track import build_tracker
 
     # Start from the method's own config (name/app/reliability/update), then overlay the trial
     # parameters. Starting from base.yaml instead would silently run every method as OC-SORT.
@@ -130,15 +151,8 @@ def _trial(task) -> dict:
     out_dir = _STATE["tmp_root"] / f"{method}_{trial_id:03d}"
     rec = {"method": method, "trial": trial_id, "params": params, "HOTA": None}
     try:
-        tracker = build_tracker(cfg)
-        rows_all = {}
-        for seq in _STATE["seqs"]:
-            d = _STATE["data"][seq]
-            rows, _ = run_sequence(tracker, d["dets"], d["embs"] if want_embs else None,
-                                   d["info"], float(cfg["detector"]["score_floor"]))
-            rows_all[seq] = rows
-            io_mot.write_results(out_dir / method / f"{seq}.txt", rows[:, 0], rows[:, 1],
-                                 rows[:, 2:6], np.ones(len(rows)))
+        run_sequences(cfg, _STATE["seqs"], _STATE["data"], want_embs, out_dir / method,
+                      tracker_factory=build_tracker)
         gt = evalmod.gt_dirs(_STATE["seqs"], _STATE["data_root"])
         df = evalmod.evaluate_methods({method: out_dir / method}, _STATE["seqs"], gt,
                                       out_dir / "eval")

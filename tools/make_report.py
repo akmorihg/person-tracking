@@ -210,6 +210,16 @@ def run() -> None:
                   f"`iou_threshold` 0.3, `inertia` 0.2) and only the association parameters free, so the "
                   f"controlled variants differ from OC-SORT in the association rule alone. Frozen configs "
                   f"in `configs/frozen/`, tagged `frozen-v1`.", "",
+                  "**Correction from review (2026-11-22).** The first tuning version built one tracker and "
+                  "fed it every dev sequence in turn, so Kalman state, track ids and appearance memory "
+                  "crossed between unrelated videos, and ByteTrack always saw the default 30 fps "
+                  "(MOT17-05 is 14 fps). The tuner now builds a tracker per sequence with that sequence's "
+                  "frame rate (`pt.tune.run_sequences`; regression test `tests/test_tune.py`), the whole "
+                  "sweep was repeated (240 + 160 trials) and the tables below were regenerated. "
+                  "**Outcome: the selected parameters are byte-identical to the previous freeze**, dev "
+                  "HOTA moved by at most 0.0005, and re-running dev and held-out reproduced every metric "
+                  "to 0.0 difference. The bug was real; its effect on this data is not measurable, and "
+                  "that is now checked rather than assumed.", "",
                   "| method | best dev HOTA | IDF1 | IDSW | trials ok | frozen params |",
                   "|---|---|---|---|---|---|"]
         for _, r in tuning.iterrows():
@@ -260,7 +270,45 @@ def run() -> None:
     else:
         parts += ["## 5. MOT20", "", "Not run yet.", ""]
 
-    parts += ["## 6. Occlusion events", "",
+    comp = {}
+    for name, df in (("held-out", held), ("MOT20", mot20)):
+        if df is not None and "component_full" in set(df["method"]):
+            comp[name] = df
+    if comp:
+        parts += ["## 6. Component isolation at a fixed configuration", "",
+                  "V1–V4 were each tuned separately, so a difference between them mixes the "
+                  "association rule with a difference in tuned weights. These four runs hold the "
+                  "configuration fixed (the frozen V3 reference) and change exactly one thing "
+                  "(`tools/make_component_configs.py`):", "",
+                  "- `motion` — λ = 0, no appearance weight",
+                  "- `conf` — r_j = s_j instead of s_j·(1 − max IoU)",
+                  "- `full` — the reference: overlap reliability + selective memory",
+                  "- `always` — memory updated even when r_j < τ", ""]
+        for label, df in comp.items():
+            sub = df[df.method.str.startswith("component_")].copy()
+            ref = sub[(sub.method == "component_full") & (sub.seq == "COMBINED")]
+            if sub.empty or ref.empty:
+                continue
+            ref_hota = float(ref.iloc[0]["HOTA"])
+            parts += [f"**{label}**", "",
+                      "| configuration | HOTA | Δ HOTA vs full | AssA | DetA | IDF1 | IDSW |",
+                      "|---|---|---|---|---|---|---|"]
+            for m in ("component_motion", "component_conf", "component_full", "component_always"):
+                row = sub[(sub.method == m) & (sub.seq == "COMBINED")]
+                if row.empty:
+                    continue
+                r = row.iloc[0]
+                parts.append(f"| {m.replace('component_', '')} | {100*r['HOTA']:.1f} | "
+                             f"{100*(r['HOTA']-ref_hota):+.1f} | {100*r['AssA']:.1f} | "
+                             f"{100*r['DetA']:.1f} | {100*r['IDF1']:.1f} | {int(r['IDSW'])} |")
+            parts.append("")
+        parts += ["Reading: `full` vs `always` isolates the selective-memory rule, `full` vs `conf` "
+                  "isolates the overlap term, and `full` vs `motion` isolates appearance altogether. "
+                  "Because everything else is fixed, a difference is attributable to the switched "
+                  "component — still measured on three and four videos, so it is a description, "
+                  "not a test.", ""]
+
+    parts += ["## 7. Occlusion events", "",
               "Visibility < 0.5 for >= 3 annotated frames; outcome measured in the first 5 frames after "
               "visibility returns. 'scored' excludes identities that never reappear.", ""]
     for label, occ in (("held-out MOT17 (the meaningful one)", occ_held), ("dev (tuning split)", occ_dev)):
@@ -277,7 +325,7 @@ def run() -> None:
         parts.append("")
 
     if runtime is not None:
-        parts += ["## 7. Runtime", "",
+        parts += ["## 8. Runtime", "",
                   "| method | sequence | frames | FPS | ms/frame | detect | embed | associate |",
                   "|---|---|---|---|---|---|---|---|"]
         for _, r in runtime.iterrows():
@@ -292,7 +340,7 @@ def run() -> None:
 
     rel_stats = fig_reliability(FIG_DIR / "reliability.png")
     if rel_stats:
-        parts += ["## 8. Where the reliability term lands", "",
+        parts += ["## 9. Where the reliability term lands", "",
                   "| split | detections sampled | mean r | median r | fraction r < 0.5 |",
                   "|---|---|---|---|---|"]
         for k, v in rel_stats.items():
@@ -307,8 +355,8 @@ def run() -> None:
                   "here; what the numbers do rule out is the fear that the overlap term would starve the "
                   "memory on MOT20.", ""]
 
-    parts += ["## 9. What the numbers do and do not support", "", _readme_note()]
-    parts += ["", "## 10. Reproducibility appendix", "",
+    parts += ["## 10. What the numbers do and do not support", "", _readme_note()]
+    parts += ["", "## 11. Reproducibility appendix", "",
               "| artifact | command |", "|---|---|",
               "| pinned third-party code | `./scripts/fetch_third_party.sh` (SHAs in `scripts/pins.env`) |",
               "| data | `./scripts/download_data.sh && python scripts/verify_data.py` |",

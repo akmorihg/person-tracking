@@ -48,6 +48,29 @@ V3 beats OC-SORT on both arms and beats its own confidence-only ablation (V4) by
 DetA identical to within 0.002 across the controlled variants — the differences are in association.
 The effect is small, the splits are three and four videos, and no significance claim is made.
 
+### Component isolation (same configuration, one thing changed)
+
+V1–V4 were each tuned separately, so a gap between them mixes the association rule with tuned
+weights. These runs hold the frozen V3 configuration fixed and switch one component
+(`tools/make_component_configs.py`):
+
+| configuration | held-out HOTA | MOT20 HOTA | held-out IDSW | MOT20 IDSW |
+|---|---|---|---|---|
+| motion (λ=0) | 48.3 | 57.6 | 378 | 3,822 |
+| conf (`r_j = s_j`) | 50.8 | 58.7 | 307 | 2,895 |
+| **full** (overlap + selective) | **51.4** | **59.8** | 292 | 2,794 |
+| always-update | 51.5 | 59.6 | 297 | 2,811 |
+
+What this supports, and what it does not:
+
+- **Appearance helps**: +3.1 HOTA (held-out) and +2.2 (MOT20) over the motion-only version of the
+  same code path — the largest effect in the study.
+- **The overlap term adds information beyond confidence**: +0.6 held-out, +1.1 MOT20, with fewer
+  ID switches on both (307→292, 2,895→2,794). Small but consistent in sign.
+- **Selective memory is not supported by this data**: full vs always-update is +0.1 held-out and
+  −0.2 MOT20 on HOTA, i.e. a wash, and IDSW moves in both directions across splits. The selective
+  rule should be reported as untested-by-this-data, not as a contribution.
+
 Run `make test` and `make harness-check` to reproduce the three verified rows above.
 
 ---
