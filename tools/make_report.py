@@ -357,8 +357,11 @@ def run() -> None:
                   "project. Two requested trackers are absent for concrete reasons: **CATrack** is a "
                   "MATLAB correlation-filter single-object tracker for low-light Hawk-Eye footage with "
                   "its own 41-sequence benchmark and no MOT17/MOT20 evaluation (`aaxxron/CATrack` "
-                  "contains only `.m` files), and the leaderboard's top entries (SPAM, RTAT, TIFTrack) "
-                  "have no released code that can consume an external detector.", ""]
+                  "contains only `.m` files); and of the top five entries only **TrackTrack** "
+                  "(CVPR 2025, 67.13) publishes code, which ships without checkpoints — its `weights/` "
+                  "directories contain a single placeholder file named `empty` — so running it means "
+                  "training its tracker and FastReID encoder, not running inference. SPAM, RTAT, "
+                  "TIFTrack and MHO have no public implementation (checked 2026-11-26).", ""]
 
     parts += ["## 8. Occlusion events", "",
               "Visibility < 0.5 for >= 3 annotated frames; outcome measured in the first 5 frames after "
