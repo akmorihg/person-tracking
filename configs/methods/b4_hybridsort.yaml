@@ -1,0 +1,13 @@
+# Hybrid-SORT (AAAI 2024), training-free: no ablation of ours, no tuning.
+# Lifecycle settings are identical to the frozen OC-SORT reference so the comparison is like-for-like.
+extends: configs/base.yaml
+
+tracker:
+  name: hybridsort
+  det_thresh: 0.45
+  max_age: 30
+  min_hits: 1
+  iou_threshold: 0.3
+  delta_t: 3
+  inertia: 0.2
+  use_byte: false

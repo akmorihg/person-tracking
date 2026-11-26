@@ -42,6 +42,20 @@ def build_tracker(cfg: dict, frame_rate: float = 30.0):
                         tau=float(t.get("tau", 0.5)), alpha=float(t.get("alpha", 0.9)),
                         tau_gate=float(t.get("tau_gate", 0.2)), tau_match=float(t.get("tau_match", 0.9)),
                         **common)
+    if name == "deepocsort":
+        from .trackers.deepocsort import DeepOCSortTracker
+        return DeepOCSortTracker(det_thresh=float(t["det_thresh"]), max_age=int(t["max_age"]),
+                                 min_hits=int(t["min_hits"]), iou_threshold=float(t["iou_threshold"]),
+                                 delta_t=int(t["delta_t"]), inertia=float(t["inertia"]),
+                                 w_association_emb=float(t.get("w_association_emb", 0.75)),
+                                 alpha_fixed_emb=float(t.get("alpha_fixed_emb", 0.95)),
+                                 aw_param=float(t.get("aw_param", 0.5)))
+    if name == "hybridsort":
+        from .trackers.hybridsort import HybridSortTracker
+        return HybridSortTracker(det_thresh=float(t["det_thresh"]), max_age=int(t["max_age"]),
+                                 min_hits=int(t["min_hits"]), iou_threshold=float(t["iou_threshold"]),
+                                 delta_t=int(t["delta_t"]), inertia=float(t["inertia"]),
+                                 use_byte=bool(t.get("use_byte", False)))
     if name == "bytetrack":
         from .trackers.bytetrack import ByteTracker
         return ByteTracker(track_thresh=float(t.get("track_thresh", 0.5)),
@@ -103,9 +117,11 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out) if args.out else cfgmod.resolve(cfg, "paths.results") / method / split_path.stem
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # only the proposed tracker consumes embeddings; baselines ignore them
+    # methods that consume appearance embeddings; ByteTrack/OC-SORT/Hybrid-SORT ignore them
+    _name = cfg["tracker"]["name"]
     _app = cfg["tracker"].get("app", "off")
-    want_app = cfg["tracker"]["name"] == "raocsort" and ("off" if _app is False else str(_app)) != "off"
+    want_app = _name == "deepocsort" or (
+        _name == "raocsort" and ("off" if _app is False else str(_app)) != "off")
     manifest = {"method": method, "config": cfg, "split": str(split_path), "sequences": {}}
     all_stats = []
 

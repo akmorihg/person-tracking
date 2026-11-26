@@ -308,7 +308,59 @@ def run() -> None:
                   "component — still measured on three and four videos, so it is a description, "
                   "not a test.", ""]
 
-    parts += ["## 7. Occlusion events", "",
+    board = {}
+    for bench in ("MOT17", "MOT20"):
+        bp = REPO / "report" / "data" / f"leaderboard_{bench}.json"
+        if bp.exists():
+            board[bench] = json.loads(bp.read_text())
+    external = []
+    for name, df in (("held-out", held), ("MOT20", mot20)):
+        if df is None:
+            continue
+        for m in ("b2_ocsort", "b3p_deepocsort_shared", "b4_hybridsort", "v3_full"):
+            row = df[(df.method == m) & (df.seq == "COMBINED")]
+            if not row.empty:
+                r = row.iloc[0]
+                external.append({"split": name, "method": m, "HOTA": r["HOTA"], "AssA": r["AssA"],
+                                 "DetA": r["DetA"], "IDF1": r["IDF1"], "IDSW": int(r["IDSW"])})
+    if board or external:
+        parts += ["## 7. External trackers and the published state of the art", ""]
+        if external:
+            parts += ["**Measured here**: same cached detections, same lifecycle settings, frozen V3 "
+                      "configuration; the external methods were not tuned.", "",
+                      "| split | method | HOTA | AssA | DetA | IDF1 | IDSW |",
+                      "|---|---|---|---|---|---|---|"]
+            label = {
+                "b2_ocsort": "OC-SORT",
+                "b3p_deepocsort_shared": "Deep OC-SORT (shared encoder, CMC off)",
+                "b4_hybridsort": "Hybrid-SORT (training-free)",
+                "v3_full": "ours: V3 full",
+            }
+            for e in external:
+                parts.append(f"| {e['split']} | {label.get(e['method'], e['method'])} | "
+                             f"{100 * e['HOTA']:.1f} | {100 * e['AssA']:.1f} | "
+                             f"{100 * e['DetA']:.1f} | {100 * e['IDF1']:.1f} | {e['IDSW']} |")
+            parts.append("")
+        for bench, b in board.items():
+            parts += [f"**Archived MOTChallenge {bench} leaderboard** (OVERALL, {b['entries']} entries; "
+                      f"snapshot {b.get('fetched_utc', 'n/a')}, source sha256 `{b['sha256'][:12]}`):", "",
+                      "| rank | entry | detector | HOTA | AssA | DetA | MOTA | IDF1 |",
+                      "|---|---|---|---|---|---|---|---|"]
+            for i, e in enumerate(b["top"][:5], 1):
+                parts.append(f"| {i} | {e['short_name']} | {e['detector']} | {e['HOTA']:.2f} | "
+                             f"{e['AssA']:.2f} | {e['DetA']:.2f} | {e['MOTA']:.2f} | {e['IDF1']:.2f} |")
+            parts.append("")
+        parts += ["**Not comparable with the table above.** The leaderboard rows are test-server scores "
+                  "with each entry's own detector (nearly all private) on held-out test videos; the rows "
+                  "above are train-sequence evaluations with one shared detector, and no test submission "
+                  "is possible. The leaderboard supports a statement about the field, not about this "
+                  "project. Two requested trackers are absent for concrete reasons: **CATrack** is a "
+                  "MATLAB correlation-filter single-object tracker for low-light Hawk-Eye footage with "
+                  "its own 41-sequence benchmark and no MOT17/MOT20 evaluation (`aaxxron/CATrack` "
+                  "contains only `.m` files), and the leaderboard's top entries (SPAM, RTAT, TIFTrack) "
+                  "have no released code that can consume an external detector.", ""]
+
+    parts += ["## 8. Occlusion events", "",
               "Visibility < 0.5 for >= 3 annotated frames; outcome measured in the first 5 frames after "
               "visibility returns. 'scored' excludes identities that never reappear.", ""]
     for label, occ in (("held-out MOT17 (the meaningful one)", occ_held), ("dev (tuning split)", occ_dev)):
@@ -325,7 +377,7 @@ def run() -> None:
         parts.append("")
 
     if runtime is not None:
-        parts += ["## 8. Runtime", "",
+        parts += ["## 9. Runtime", "",
                   "| method | sequence | frames | FPS | ms/frame | detect | embed | associate |",
                   "|---|---|---|---|---|---|---|---|"]
         for _, r in runtime.iterrows():
@@ -340,7 +392,7 @@ def run() -> None:
 
     rel_stats = fig_reliability(FIG_DIR / "reliability.png")
     if rel_stats:
-        parts += ["## 9. Where the reliability term lands", "",
+        parts += ["## 10. Where the reliability term lands", "",
                   "| split | detections sampled | mean r | median r | fraction r < 0.5 |",
                   "|---|---|---|---|---|"]
         for k, v in rel_stats.items():
@@ -355,8 +407,8 @@ def run() -> None:
                   "here; what the numbers do rule out is the fear that the overlap term would starve the "
                   "memory on MOT20.", ""]
 
-    parts += ["## 10. What the numbers do and do not support", "", _readme_note()]
-    parts += ["", "## 11. Reproducibility appendix", "",
+    parts += ["## 11. What the numbers do and do not support", "", _readme_note()]
+    parts += ["", "## 12. Reproducibility appendix", "",
               "| artifact | command |", "|---|---|",
               "| pinned third-party code | `./scripts/fetch_third_party.sh` (SHAs in `scripts/pins.env`) |",
               "| data | `./scripts/download_data.sh && python scripts/verify_data.py` |",

@@ -1,9 +1,18 @@
 # Method: b3p_deepocsort_shared
+# Deep OC-SORT (ICIP 2023) with the shared OSNet encoder and camera-motion compensation disabled.
+# Their published association defaults; lifecycle identical to the frozen OC-SORT reference.
+# Not tuned: this is an external method, and tuning it on our dev split would turn the comparison
+# into "whose tuning won" instead of "whose association is better".
 extends: configs/base.yaml
 
 tracker:
   name: deepocsort
-  # controlled comparison: same frozen encoder as V1-V4
-  reid: shared
-  cmc: true
-  interpolation: false
+  det_thresh: 0.45
+  max_age: 30
+  min_hits: 1
+  iou_threshold: 0.3
+  delta_t: 3
+  inertia: 0.2
+  w_association_emb: 0.75
+  alpha_fixed_emb: 0.95
+  aw_param: 0.5

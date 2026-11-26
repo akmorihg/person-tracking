@@ -48,6 +48,23 @@ V3 beats OC-SORT on both arms and beats its own confidence-only ablation (V4) by
 DetA identical to within 0.002 across the controlled variants — the differences are in association.
 The effect is small, the splits are three and four videos, and no significance claim is made.
 
+### External trackers, on the same detections
+
+| method | held-out HOTA | MOT20 HOTA | held-out IDSW | MOT20 IDSW |
+|---|---|---|---|---|
+| **V3 full (ours)** | 51.4 | **59.8** | **292** | **2,794** |
+| Hybrid-SORT (training-free) | **51.6** | 58.0 | 336 | 3,521 |
+| Deep OC-SORT (shared encoder, CMC off) | 49.9 | 59.1 | 312 | 3,136 |
+| OC-SORT | 49.7 | 59.4 | 364 | 2,985 |
+
+Hybrid-SORT edges us by 0.2 HOTA on the three held-out videos and loses 1.8 on MOT20; we keep the
+fewest ID switches on both. **CATrack cannot be run on this task**: `aaxxron/CATrack` is MATLAB
+correlation-filter code for single-object tracking in low-light Hawk-Eye footage with its own
+41-sequence benchmark, and reports no MOT17/MOT20 number. The archived MOTChallenge leaderboard has
+MOT17 at SPAM 67.54 HOTA and MOT20 at TIFTrack 67.47 — test-server scores with private detectors and
+no released code, so they are context, not a comparison (`report/data/leaderboard_*.json` keeps the
+snapshot and its sha256).
+
 ### Component isolation (same configuration, one thing changed)
 
 V1–V4 were each tuned separately, so a gap between them mixes the association rule with tuned

@@ -3,7 +3,8 @@
 # ---------------------------------------------------------------------------
 
 # Datasets (scripts/download_data.sh) ~11 GB raw, ~14 GB extracted
-data/
+# Root-anchored: report/data/ holds the committed leaderboard snapshots the report cites.
+/data/
 
 # Pinned third-party code (scripts/fetch_third_party.sh), 300 MB
 third_party/

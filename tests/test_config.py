@@ -14,9 +14,13 @@ def test_extends_chain(tmp_path):
 def test_repo_configs_load():
     import pathlib
     methods = sorted(pathlib.Path("configs/methods").glob("*.yaml"))
-    assert len(methods) == 8
+    names = {p.stem for p in methods}
+    # assert the set, not a count: adding a baseline is not a regression
+    assert {"b1_bytetrack", "b2_ocsort", "v1_fixed_lambda", "v2_adaptive_always", "v3_full",
+            "v4_conf_reliability"} <= names
     for m in methods:
         cfg = cfgmod.load(m)
-        assert cfg["tracker"]["name"] in {"ocsort", "raocsort", "bytetrack", "deepocsort"}
+        assert cfg["tracker"]["name"] in {"ocsort", "raocsort", "bytetrack", "deepocsort",
+                                          "hybridsort"}
         assert cfg["detector"]["id_mot17"] == "yolo_x_mot20"       # A1 protocol
         assert cfg["detector"]["id_mot20"] == "yolo_x_mot17"

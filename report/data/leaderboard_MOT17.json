@@ -1,0 +1,131 @@
+{
+  "benchmark": "MOT17",
+  "source": "https://motchallenge.net/results/MOT17/MOT17_results.csv",
+  "sha256": "06d5748b57ae0ac6b03fe91cf85e033b9ab2ac2b6e66428415a3bc444480daef",
+  "fetched_utc": "2026-11-26T15:46:12Z",
+  "rows_in_file": 4755,
+  "entries": 219,
+  "top": [
+    {
+      "short_name": "SPAM",
+      "detector": "private",
+      "HOTA": 67.5439,
+      "AssA": 70.0006,
+      "DetA": 65.42,
+      "MOTA": 80.6903,
+      "IDF1": 84.6175,
+      "IDSW": 1161,
+      "runtime_s": 800.0,
+      "hardware": "RTX 8000"
+    },
+    {
+      "short_name": "RTAT",
+      "detector": "private",
+      "HOTA": 67.2391,
+      "AssA": 69.7087,
+      "DetA": 65.0908,
+      "MOTA": 80.3569,
+      "IDF1": 84.6756,
+      "IDSW": 912,
+      "runtime_s": 1800.0,
+      "hardware": "2.1GHZ, 1 Core"
+    },
+    {
+      "short_name": "TrackTrack",
+      "detector": "private",
+      "HOTA": 67.131,
+      "AssA": 68.1866,
+      "DetA": 66.3898,
+      "MOTA": 81.768,
+      "IDF1": 83.1192,
+      "IDSW": 822,
+      "runtime_s": 3000.0,
+      "hardware": "3090"
+    },
+    {
+      "short_name": "TIFTrack",
+      "detector": "private",
+      "HOTA": 67.1034,
+      "AssA": 68.4751,
+      "DetA": 66.0407,
+      "MOTA": 81.9732,
+      "IDF1": 83.509,
+      "IDSW": 765,
+      "runtime_s": 1542.0,
+      "hardware": "2080 Ti"
+    },
+    {
+      "short_name": "MHO",
+      "detector": "private",
+      "HOTA": 67.0982,
+      "AssA": 67.7721,
+      "DetA": 66.7282,
+      "MOTA": 82.6528,
+      "IDF1": 83.7036,
+      "IDSW": 1092,
+      "runtime_s": 990.0,
+      "hardware": "GPU"
+    },
+    {
+      "short_name": "ODTI",
+      "detector": "private",
+      "HOTA": 66.6765,
+      "AssA": 67.127,
+      "DetA": 66.5471,
+      "MOTA": 82.5081,
+      "IDF1": 82.71,
+      "IDSW": 993,
+      "runtime_s": 1151.6,
+      "hardware": "V100"
+    },
+    {
+      "short_name": "BTPP",
+      "detector": "private",
+      "HOTA": 66.5897,
+      "AssA": 68.0,
+      "DetA": 65.5349,
+      "MOTA": 80.7083,
+      "IDF1": 82.1898,
+      "IDSW": 1062,
+      "runtime_s": 932.38,
+      "hardware": "RTX3080Ti"
+    },
+    {
+      "short_name": "SUSHIPrivate",
+      "detector": "private",
+      "HOTA": 66.5334,
+      "AssA": 67.8201,
+      "DetA": 65.5395,
+      "MOTA": 81.088,
+      "IDF1": 83.0536,
+      "IDSW": 1149,
+      "runtime_s": 841.0,
+      "hardware": "RTX 8000"
+    },
+    {
+      "short_name": "FastTracker",
+      "detector": "public",
+      "HOTA": 66.4416,
+      "AssA": 66.8889,
+      "DetA": 66.3198,
+      "MOTA": 81.7632,
+      "IDF1": 81.9691,
+      "IDSW": 885,
+      "runtime_s": 50.0,
+      "hardware": "2.1 GHZ, 8 Core"
+    },
+    {
+      "short_name": "BoostTrack",
+      "detector": "private",
+      "HOTA": 66.3692,
+      "AssA": 67.6821,
+      "DetA": 65.3943,
+      "MOTA": 80.5611,
+      "IDF1": 81.8376,
+      "IDSW": 1086,
+      "runtime_s": 1521.59,
+      "hardware": "RTX 3090 GPU"
+    }
+  ],
+  "note": "Archived MOTChallenge leaderboard, OVERALL rows. Submission is closed; these are test-server results with each entry's own (mostly private) detector and are not comparable with local train-sequence evaluations."
+}
