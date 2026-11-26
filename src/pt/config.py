@@ -52,7 +52,7 @@ def method_name(cfg: dict) -> str:
 #: embedder is mandatory); ours can be switched off with `tracker.app: off`. Every caller that
 #: decides whether to load the encoder goes through this — the rule used to be copied in three
 #: places and only one of them learned about Deep OC-SORT.
-EMBEDDING_TRACKERS = ("raocsort", "deepocsort")
+EMBEDDING_TRACKERS = ("raocsort", "deepocsort", "boosttrack")
 
 
 def needs_embeddings(cfg: dict) -> bool:
@@ -60,7 +60,7 @@ def needs_embeddings(cfg: dict) -> bool:
     name = tracker["name"]
     if name not in EMBEDDING_TRACKERS:
         return False
-    if name == "deepocsort":
+    if name in ("deepocsort", "boosttrack"):
         return True
     app = tracker.get("app", "off")
     return ("off" if app is False else str(app)) != "off"

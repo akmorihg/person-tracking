@@ -317,7 +317,8 @@ def run() -> None:
     for name, df in (("held-out", held), ("MOT20", mot20)):
         if df is None:
             continue
-        for m in ("b2_ocsort", "b3p_deepocsort_shared", "b4_hybridsort", "v3_full"):
+        for m in ("b2_ocsort", "b3p_deepocsort_shared", "b4_hybridsort",
+                  "b5_boosttrack_shared", "b5_boosttrack_shared_mot20", "v3_full"):
             row = df[(df.method == m) & (df.seq == "COMBINED")]
             if not row.empty:
                 r = row.iloc[0]
@@ -334,6 +335,8 @@ def run() -> None:
                 "b2_ocsort": "OC-SORT",
                 "b3p_deepocsort_shared": "Deep OC-SORT (shared encoder, CMC off)",
                 "b4_hybridsort": "Hybrid-SORT (training-free)",
+                "b5_boosttrack_shared": "BoostTrack (shared encoder, ECC off)",
+                "b5_boosttrack_shared_mot20": "BoostTrack (shared encoder, ECC off)",
                 "v3_full": "ours: V3 full",
             }
             for e in external:
@@ -350,6 +353,17 @@ def run() -> None:
                 parts.append(f"| {i} | {e['short_name']} | {e['detector']} | {e['HOTA']:.2f} | "
                              f"{e['AssA']:.2f} | {e['DetA']:.2f} | {e['MOTA']:.2f} | {e['IDF1']:.2f} |")
             parts.append("")
+        parts += ["**Why the strongest row is not ours.** BoostTrack is the highest entry on the archived "
+                  "boards that can actually be executed here (#4 on MOT20 at 66.19 HOTA, no released "
+                  "checkpoints needed since it is training-free). Given the same detections and the same "
+                  "OSNet encoder — but with its ECC disabled and its ReID weights replaced — it reaches "
+                  "53.6 HOTA on held-out MOT17 and 62.6 on MOT20, against 51.4 and 59.8 for V3. On the dev "
+                  "split the two tie at 58.7, which is the useful warning: V3's configuration was selected "
+                  "on dev and does not carry that ranking to unseen sequences, while BoostTrack's gains "
+                  "come from mechanisms that were not fitted to our data at all. Its one-stage "
+                  "confidence-boosted association (DLO/DUO) is the component worth borrowing; our "
+                  "reliability term is a narrower version of the same idea.", ""]
+
         parts += ["**Not comparable with the table above.** The leaderboard rows are test-server scores "
                   "with each entry's own detector (nearly all private) on held-out test videos; the rows "
                   "above are train-sequence evaluations with one shared detector, and no test submission "

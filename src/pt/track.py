@@ -43,6 +43,11 @@ def build_tracker(cfg: dict, frame_rate: float = 30.0):
                         tau=float(t.get("tau", 0.5)), alpha=float(t.get("alpha", 0.9)),
                         tau_gate=float(t.get("tau_gate", 0.2)), tau_match=float(t.get("tau_match", 0.9)),
                         **common)
+    if name == "boosttrack":
+        from .trackers.boosttrack import BoostTrackTracker
+        return BoostTrackTracker(det_thresh=float(t["det_thresh"]), max_age=int(t["max_age"]),
+                                 min_hits=int(t["min_hits"]), iou_threshold=float(t["iou_threshold"]),
+                                 dataset=str(t.get("dataset", "mot17")))
     if name == "deepocsort":
         from .trackers.deepocsort import DeepOCSortTracker
         return DeepOCSortTracker(det_thresh=float(t["det_thresh"]), max_age=int(t["max_age"]),

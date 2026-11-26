@@ -21,6 +21,6 @@ def test_repo_configs_load():
     for m in methods:
         cfg = cfgmod.load(m)
         assert cfg["tracker"]["name"] in {"ocsort", "raocsort", "bytetrack", "deepocsort",
-                                          "hybridsort"}
+                                          "hybridsort", "boosttrack"}
         assert cfg["detector"]["id_mot17"] == "yolo_x_mot20"       # A1 protocol
         assert cfg["detector"]["id_mot20"] == "yolo_x_mot17"

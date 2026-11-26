@@ -1,0 +1,11 @@
+# BoostTrack (Stanojevic & Todorovic, 2024) with the shared OSNet encoder and ECC disabled.
+# Their association defaults; lifecycle identical to the frozen OC-SORT reference. Not tuned.
+extends: configs/base.yaml
+
+tracker:
+  name: boosttrack
+  dataset: mot17
+  det_thresh: 0.45
+  max_age: 30
+  min_hits: 1
+  iou_threshold: 0.3

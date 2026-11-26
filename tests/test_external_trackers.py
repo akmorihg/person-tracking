@@ -53,6 +53,30 @@ def test_deepocsort_runs_with_injected_embeddings():
     assert seen, "Deep OC-SORT produced no tracks"
 
 
+def test_boosttrack_runs_with_injected_embeddings():
+    from pt.trackers.boosttrack import BoostTrackTracker
+
+    rng = np.random.default_rng(1)
+    trk = BoostTrackTracker(det_thresh=0.45, max_age=30, min_hits=1, iou_threshold=0.3)
+    seen = []
+    for dets in _frames():
+        embs = rng.normal(size=(len(dets), 512)).astype(np.float32)
+        embs /= np.linalg.norm(embs, axis=1, keepdims=True)
+        res = trk.update(dets, (H, W), (H, W), embs=embs)
+        if len(res):
+            seen.append(sorted(int(v) for v in res[:, 4]))
+    assert seen, "BoostTrack produced no tracks"
+    assert len(set(map(tuple, seen[-3:]))) == 1, f"ids were not stable: {seen[-3:]}"
+
+
+def test_boosttrack_requires_embeddings():
+    from pt.trackers.boosttrack import BoostTrackTracker
+
+    trk = BoostTrackTracker(det_thresh=0.45)
+    with pytest.raises(ValueError):
+        trk.update(_frames(1)[0], (H, W), (H, W), embs=None)
+
+
 def test_deepocsort_requires_embeddings():
     from pt.trackers.deepocsort import DeepOCSortTracker
 

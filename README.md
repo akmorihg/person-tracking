@@ -52,18 +52,25 @@ The effect is small, the splits are three and four videos, and no significance c
 
 | method | held-out HOTA | MOT20 HOTA | held-out IDSW | MOT20 IDSW |
 |---|---|---|---|---|
-| **V3 full (ours)** | 51.4 | **59.8** | **292** | **2,794** |
-| Hybrid-SORT (training-free) | **51.6** | 58.0 | 336 | 3,521 |
+| **BoostTrack** (shared encoder, ECC off) | **53.6** | **62.6** | **243** | **2,404** |
+| Hybrid-SORT (training-free) | 51.6 | 58.0 | 336 | 3,521 |
+| **V3 full (ours)** | 51.4 | 59.8 | 292 | 2,794 |
 | Deep OC-SORT (shared encoder, CMC off) | 49.9 | 59.1 | 312 | 3,136 |
 | OC-SORT | 49.7 | 59.4 | 364 | 2,985 |
 
-Hybrid-SORT edges us by 0.2 HOTA on the three held-out videos and loses 1.8 on MOT20; we keep the
-fewest ID switches on both. **CATrack cannot be run on this task**: `aaxxron/CATrack` is MATLAB
-correlation-filter code for single-object tracking in low-light Hawk-Eye footage with its own
-41-sequence benchmark, and reports no MOT17/MOT20 number. The archived MOTChallenge leaderboard has
-MOT17 at SPAM 67.54 HOTA and MOT20 at TIFTrack 67.47 — test-server scores with private detectors and
-no released code, so they are context, not a comparison (`report/data/leaderboard_*.json` keeps the
-snapshot and its sha256).
+BoostTrack wins on both splits: +2.2 HOTA on the three held-out videos, +2.8 on MOT20. On the dev
+split it ties V3 exactly (58.7 vs 58.7) — V3's configuration was selected there, which is why the
+dev ranking does not survive on unseen sequences. Everything above ran on our cached YOLOX detections
+and our OSNet embeddings; BoostTrack and Deep OC-SORT had their MOT-trained ReID weights and their
+camera-motion compensation swapped out, so both run below their published numbers (65.4 / 63.0).
+
+**CATrack cannot be run on this task**: `aaxxron/CATrack` is MATLAB correlation-filter code for
+single-object tracking in low-light Hawk-Eye footage with its own 41-sequence benchmark, and reports
+no MOT17/MOT20 number. The archived MOTChallenge leaderboard tops out at MOT17 SPAM 67.54 and MOT20
+TIFTrack 67.47 — private-detector test-server scores with no released code; the only top-five entry
+with a repository is TrackTrack (67.13), and its `weights/` directories contain a placeholder named
+`empty`, so running it means training, not inference. Snapshot and sha256 in
+`report/data/leaderboard_*.json`.
 
 ### Component isolation (same configuration, one thing changed)
 

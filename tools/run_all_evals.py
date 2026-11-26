@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
 METHODS = ["b1_bytetrack", "b2_ocsort", "b3p_deepocsort_shared", "b4_hybridsort",
+           "b5_boosttrack_shared", "b5_boosttrack_shared_mot20",
            "v1_fixed_lambda", "v2_adaptive_always", "v3_full", "v4_conf_reliability"]
 COMPONENTS = ["component_motion", "component_conf", "component_full", "component_always"]
 
