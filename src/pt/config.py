@@ -46,3 +46,21 @@ def resolve(cfg: dict, key: str) -> Path:
 
 def method_name(cfg: dict) -> str:
     return Path(cfg["_method_path"]).stem
+
+
+#: Trackers whose association consumes appearance embeddings. Deep OC-SORT always does (its
+#: embedder is mandatory); ours can be switched off with `tracker.app: off`. Every caller that
+#: decides whether to load the encoder goes through this — the rule used to be copied in three
+#: places and only one of them learned about Deep OC-SORT.
+EMBEDDING_TRACKERS = ("raocsort", "deepocsort")
+
+
+def needs_embeddings(cfg: dict) -> bool:
+    tracker = cfg["tracker"]
+    name = tracker["name"]
+    if name not in EMBEDDING_TRACKERS:
+        return False
+    if name == "deepocsort":
+        return True
+    app = tracker.get("app", "off")
+    return ("off" if app is False else str(app)) != "off"

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .config import needs_embeddings
 from .track import build_tracker
 
 FFMPEG_FALLBACKS = ("/home/hermes/.hermes/tools/ffmpeg-9.0.1-linux-x64/bin/ffmpeg",)
@@ -204,7 +205,7 @@ def build_live_tracker(cfg: dict, det_weights: str | Path, emb_weights: str | Pa
         return np.column_stack([boxes[keep], scores[keep]]).astype(np.float32)
 
     embed_fn = None
-    wants_app = cfg["tracker"]["name"] == "raocsort" and str(cfg["tracker"].get("app")) != "off"
+    wants_app = needs_embeddings(cfg)
     if emb_weights and wants_app:
         enc_cfg = cfg["encoder"]
         enc, torch2 = load_encoder(Path(emb_weights), enc_cfg["model"], int(enc_cfg["num_classes"]),

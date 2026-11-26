@@ -20,6 +20,7 @@ import pandas as pd
 
 from . import config as cfgmod
 from . import io_mot
+from .config import needs_embeddings
 from .embed_osnet import load_encoder
 from .track import build_tracker
 
@@ -43,7 +44,7 @@ def bench_sequence(cfg, seq: str, n_frames: int, warmup: int, det_model, enc_mod
     info = io_mot.read_seqinfo(seq_dir)
     paths = sorted((seq_dir / info.im_dir).glob(f"*{info.im_ext}"))[: n_frames + warmup]
     tracker = build_tracker(cfg, frame_rate=info.frame_rate)
-    wants_app = cfg["tracker"]["name"] == "raocsort" and cfg["tracker"].get("app") != "off"
+    wants_app = needs_embeddings(cfg)
     model, exp, preproc, postprocess, _ = det_model
     enc, _ = enc_model if enc_model else (None, None)
     h, w = info.shape

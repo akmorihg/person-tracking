@@ -14,6 +14,7 @@ import numpy as np
 
 from . import config as cfgmod
 from . import io_mot
+from .config import needs_embeddings
 
 
 def git_sha(path: Path) -> str:
@@ -117,11 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out) if args.out else cfgmod.resolve(cfg, "paths.results") / method / split_path.stem
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # methods that consume appearance embeddings; ByteTrack/OC-SORT/Hybrid-SORT ignore them
-    _name = cfg["tracker"]["name"]
-    _app = cfg["tracker"].get("app", "off")
-    want_app = _name == "deepocsort" or (
-        _name == "raocsort" and ("off" if _app is False else str(_app)) != "off")
+    # ByteTrack/OC-SORT/Hybrid-SORT ignore embeddings; this decides whether to load them at all
+    want_app = needs_embeddings(cfg)
     manifest = {"method": method, "config": cfg, "split": str(split_path), "sequences": {}}
     all_stats = []
 
