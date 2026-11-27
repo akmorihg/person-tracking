@@ -53,7 +53,7 @@ def main_table(df: pd.DataFrame, keep: list[str], caption: str, label: str) -> s
     best = {c: best_per(sub, c) for c in ("HOTA", "AssA", "DetA", "MOTA", "IDF1")}
     best["IDSW"] = float(sub["IDSW"].min())
     lines = [
-        r"\begin{table}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{3.2pt}",
+        r"\begin{table}[t]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{2pt}",
         r"\begin{tabular}{lrrrrrrr}", r"\toprule",
         r"Method & HOTA & AssA & DetA & MOTA & IDF1 & IDSW & MT \\", r"\midrule",
     ]

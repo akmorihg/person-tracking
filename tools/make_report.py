@@ -320,44 +320,6 @@ def run() -> None:
                 r = row.iloc[0]
                 external.append({"split": name, "method": m, "HOTA": r["HOTA"], "AssA": r["AssA"],
                                  "DetA": r["DetA"], "IDF1": r["IDF1"], "IDSW": int(r["IDSW"])})
-    comp = {}
-    for name, df in (("held-out", held), ("MOT20", mot20)):
-        if df is not None and "component_full" in set(df["method"]):
-            comp[name] = df
-    if comp:
-        parts += ["## 6. Component isolation at a fixed configuration", "",
-                  "V1–V4 were each tuned separately, so a difference between them mixes the "
-                  "association rule with a difference in tuned weights. These four runs hold the "
-                  "configuration fixed (the frozen V3 reference) and change exactly one thing "
-                  "(`tools/make_component_configs.py`):", "",
-                  "- `motion` — λ = 0, no appearance weight",
-                  "- `conf` — r_j = s_j instead of s_j·(1 − max IoU)",
-                  "- `full` — the reference: overlap reliability + selective memory",
-                  "- `always` — memory updated even when r_j < τ", ""]
-        for label, df in comp.items():
-            sub = df[df.method.str.startswith("component_")].copy()
-            ref = sub[(sub.method == "component_full") & (sub.seq == "COMBINED")]
-            if sub.empty or ref.empty:
-                continue
-            ref_hota = float(ref.iloc[0]["HOTA"])
-            parts += [f"**{label}**", "",
-                      "| configuration | HOTA | Δ HOTA vs full | AssA | DetA | IDF1 | IDSW |",
-                      "|---|---|---|---|---|---|---|"]
-            for m in ("component_motion", "component_conf", "component_full", "component_always"):
-                row = sub[(sub.method == m) & (sub.seq == "COMBINED")]
-                if row.empty:
-                    continue
-                r = row.iloc[0]
-                parts.append(f"| {m.replace('component_', '')} | {100*r['HOTA']:.1f} | "
-                             f"{100*(r['HOTA']-ref_hota):+.1f} | {100*r['AssA']:.1f} | "
-                             f"{100*r['DetA']:.1f} | {100*r['IDF1']:.1f} | {int(r['IDSW'])} |")
-            parts.append("")
-        parts += ["Reading: `full` vs `always` isolates the selective-memory rule, `full` vs `conf` "
-                  "isolates the overlap term, and `full` vs `motion` isolates appearance altogether. "
-                  "Because everything else is fixed, a difference is attributable to the switched "
-                  "component — still measured on three and four videos, so it is a description, "
-                  "not a test.", ""]
-
     if board or external:
         parts += ["## 7. External trackers and the published state of the art", ""]
         if external:

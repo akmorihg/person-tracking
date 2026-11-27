@@ -140,35 +140,6 @@ V1–V4 were each tuned separately, so a difference between them mixes the assoc
 
 Reading: `full` vs `always` isolates the selective-memory rule, `full` vs `conf` isolates the overlap term, and `full` vs `motion` isolates appearance altogether. Because everything else is fixed, a difference is attributable to the switched component — still measured on three and four videos, so it is a description, not a test.
 
-## 6. Component isolation at a fixed configuration
-
-V1–V4 were each tuned separately, so a difference between them mixes the association rule with a difference in tuned weights. These four runs hold the configuration fixed (the frozen V3 reference) and change exactly one thing (`tools/make_component_configs.py`):
-
-- `motion` — λ = 0, no appearance weight
-- `conf` — r_j = s_j instead of s_j·(1 − max IoU)
-- `full` — the reference: overlap reliability + selective memory
-- `always` — memory updated even when r_j < τ
-
-**held-out**
-
-| configuration | HOTA | Δ HOTA vs full | AssA | DetA | IDF1 | IDSW |
-|---|---|---|---|---|---|---|
-| motion | 48.3 | -3.1 | 47.0 | 50.4 | 58.2 | 378 |
-| conf | 50.8 | -0.6 | 52.0 | 50.4 | 61.9 | 307 |
-| full | 51.4 | +0.0 | 53.2 | 50.4 | 62.8 | 292 |
-| always | 51.5 | +0.1 | 53.4 | 50.4 | 62.7 | 297 |
-
-**MOT20**
-
-| configuration | HOTA | Δ HOTA vs full | AssA | DetA | IDF1 | IDSW |
-|---|---|---|---|---|---|---|
-| motion | 57.6 | -2.2 | 53.2 | 62.5 | 72.2 | 3822 |
-| conf | 58.7 | -1.1 | 54.9 | 62.8 | 73.8 | 2895 |
-| full | 59.8 | +0.0 | 57.0 | 62.9 | 76.0 | 2794 |
-| always | 59.6 | -0.2 | 56.7 | 62.9 | 75.5 | 2811 |
-
-Reading: `full` vs `always` isolates the selective-memory rule, `full` vs `conf` isolates the overlap term, and `full` vs `motion` isolates appearance altogether. Because everything else is fixed, a difference is attributable to the switched component — still measured on three and four videos, so it is a description, not a test.
-
 ## 7. External trackers and the published state of the art
 
 **Measured here**: same cached detections, same lifecycle settings, frozen V3 configuration; the external methods were not tuned.

@@ -20,6 +20,8 @@
 \captionsetup{font=small,labelfont=bf}
 \setlength{\columnsep}{0.28in}
 \setlength{\parskip}{0pt}
+% long \texttt paths (bytetrack_x_mot20, config names) otherwise overrun the column
+\setlength{\emergencystretch}{2em}
 
 \newcommand{\ours}{V3}
 \newcommand{\ri}{r_j}
@@ -72,8 +74,10 @@ neighbours in the same frame.
 We therefore make the blend between motion and appearance a per-detection quantity and gate the memory
 update with the same quantity:
 \begin{equation}
-r_j = s_j\,\bigl(1 - \max_{k\neq j}\mathrm{IoU}(b_j, b_k)\bigr),\qquad
-c_{ij} = (1-\lambda r_j)\,c^{\text{mot}}_{ij} + \lambda r_j\, c^{\text{app}}_{ij}.
+\begin{aligned}
+r_j &= s_j\,\bigl(1 - \max_{k\neq j}\mathrm{IoU}(b_j, b_k)\bigr),\\
+c_{ij} &= (1-\lambda r_j)\,c^{\text{mot}}_{ij} + \lambda r_j\, c^{\text{app}}_{ij}.
+\end{aligned}
 \end{equation}
 A confident, isolated box keeps its appearance weight; a confident but crowded box is treated as
 motion-only, because its embedding is exactly the one we should not believe.
@@ -327,9 +331,11 @@ to Future Work.
 
 \paragraph{HOTA.} Our primary metric is HOTA \cite{luiten2020hota},
 \begin{equation}
-\mathrm{HOTA} = \frac{1}{|\mathcal{A}|}\sum_{\alpha\in\mathcal{A}}
-\sqrt{\mathrm{DetA}_\alpha\cdot\mathrm{AssA}_\alpha},\quad
-\mathcal{A}=\{0.5,0.55,\dots,0.95\},
+\begin{aligned}
+\mathrm{HOTA} &= \frac{1}{|\mathcal{A}|}\sum_{\alpha\in\mathcal{A}}
+\sqrt{\mathrm{DetA}_\alpha\cdot\mathrm{AssA}_\alpha},\\
+\mathcal{A} &= \{0.5,0.55,\dots,0.95\}.
+\end{aligned}
 \end{equation}
 where $\mathrm{DetA}_\alpha$ is the Jaccard-style detection accuracy at threshold $\alpha$ and
 $\mathrm{AssA}_\alpha$ averages true-positive matches weighted by localisation quality. HOTA is the
