@@ -21,7 +21,9 @@ from pt import io_mot, reliability  # noqa: E402
 GROUPS = {"mot17_dev": "yolo_x_mot20", "mot17_heldout": "yolo_x_mot20", "mot20_train": "yolo_x_mot17"}
 
 
-def main() -> int:
+def collect() -> dict:
+    """Sample r_j per split. One implementation: the report's figure and the paper's figure both
+    call this, so their histograms and percentages cannot drift apart."""
     out = {}
     for split, det_id in GROUPS.items():
         split_file = REPO / "splits" / f"{split}.txt"
@@ -48,8 +50,14 @@ def main() -> int:
             "frac_below_0.5": float((r < 0.5).mean()) if len(r) else 0.0,
             "samples": [round(float(v), 4) for v in r[keep]],
         }
-        print(f"{split}: n={out[split]['n']} mean={out[split]['mean']:.3f} "
-              f"median={out[split]['median']:.3f} below0.5={100*out[split]['frac_below_0.5']:.1f}%")
+    return out
+
+
+def main() -> int:
+    out = collect()
+    for split, st in out.items():
+        print(f"{split}: n={st['n']} mean={st['mean']:.3f} "
+              f"median={st['median']:.3f} below0.5={100*st['frac_below_0.5']:.1f}%")
     dest = REPO / "results" / "_reports" / "reliability.json"
     dest.write_text(json.dumps(out, indent=1))
     print("wrote", dest.relative_to(REPO))

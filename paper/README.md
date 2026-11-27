@@ -9,6 +9,7 @@ Nothing in the PDF is typed by hand:
 | `tables/*.tex` | `results/_reports/*_metrics.csv`, `*.json` | `tools/make_paper_tables.py` |
 | `figures/*.png` | the same CSVs | `tools/make_paper_figures.py` |
 | `report/data/leaderboard_*.json` | archived MOTChallenge CSVs | `tools/fetch_leaderboard.py` |
+| `results/_reports/reliability.json` | cached detections | `tools/reliability_stats.py` |
 
 Rebuild everything with `./build.sh` (needs `tectonic`; it fetches LaTeX packages on first run).
 

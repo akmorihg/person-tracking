@@ -114,38 +114,34 @@ def fig_speed(hota_csv: Path, runtime_csv: Path, out: Path) -> str:
     return ""
 
 
+def _tool(name: str):
+    """Import a script from tools/ (not a package) so its logic is used, not copied."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, REPO / "tools" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def fig_reliability(out: Path) -> dict:
-    """Distribution of r_j over cached detections: the quantity the method is built on."""
-    import sys
+    """Distribution of r_j over cached detections: the quantity the method is built on.
 
-    sys.path.insert(0, str(REPO / "src"))
-    from pt import io_mot, reliability
-
-    groups = {"dev": (REPO / "splits" / "mot17_dev.txt", "yolo_x_mot20"),
-              "held-out": (REPO / "splits" / "mot17_heldout.txt", "yolo_x_mot20"),
-              "MOT20": (REPO / "splits" / "mot20_train.txt", "yolo_x_mot17")}
+    The sampling lives in tools/reliability_stats.py, which also writes the JSON the paper plots.
+    This function only draws it, so the report and the paper cannot disagree about r_j.
+    """
+    raw = _tool("reliability_stats").collect()
+    label = {"mot17_dev": "dev", "mot17_heldout": "held-out", "mot20_train": "MOT20"}
     fig, ax = plt.subplots(figsize=(6, 3.2))
     stats = {}
-    for label, (split, det_id) in groups.items():
-        seqs = [s for s in split.read_text().splitlines() if s.strip() and not s.startswith("#")]
-        rng = np.random.default_rng(0)
-        vals = []
-        for seq in seqs:
-            dets = io_mot.load_dets(REPO / "data" / "cache" / "dets" / det_id / f"{seq}.npy")
-            if len(dets) == 0:
-                continue
-            frames = rng.choice(np.unique(dets[:, 0]), size=min(60, len(np.unique(dets[:, 0]))),
-                                replace=False)
-            for f in frames:
-                d = dets[dets[:, 0] == f]
-                if len(d) > 1:
-                    vals.append(reliability.reliability(d[:, 5], d[:, 1:5], "overlap"))
-        if not vals:
+    for key, st in raw.items():
+        vals = np.asarray(st["samples"], dtype=float)
+        if not len(vals):
             continue
-        r = np.concatenate(vals)
-        ax.hist(r, bins=40, density=True, histtype="step", linewidth=1.6, label=f"{label} (n={len(r)})")
-        stats[label] = {"n": int(len(r)), "mean": float(r.mean()),
-                        "median": float(np.median(r)), "frac_below_0.5": float((r < 0.5).mean())}
+        name = label.get(key, key)
+        ax.hist(vals, bins=40, density=True, histtype="step", linewidth=1.6,
+                label=f"{name} (n={st['n']})")
+        stats[name] = {k: st[k] for k in ("n", "mean", "median", "frac_below_0.5")}
     ax.set_xlabel("r_j = s_j (1 - max IoU with other detections)")
     ax.set_ylabel("density")
     ax.legend(fontsize=8)
