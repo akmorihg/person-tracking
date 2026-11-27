@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{llrrr}
+\toprule
+Split & Method & events & same-ID & scored \\
+\midrule
+held-out & OC-SORT & 497 & 66.5 & 176 \\
+held-out & \textbf{V3 full (ours)} & 497 & 68.9 & 177 \\
+dev & OC-SORT & 587 & 78.4 & 213 \\
+dev & \textbf{V3 full (ours)} & 587 & 78.4 & 213 \\
+\bottomrule
+\end{tabular}
+\caption{Identity recovery after an occlusion. An event is $\ge 3$ annotated frames with visibility below 0.5; the outcome is the identity observed in the first five frames after visibility returns.}
+\label{tab:occlusion}
+\end{table}

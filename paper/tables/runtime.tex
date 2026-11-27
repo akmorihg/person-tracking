@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Method & FPS & detect & assoc & embed \\
+\midrule
+OC-SORT & 9.1 & 95 & 2.7 & 0.0 \\
+V1 fixed $\lambda$ & 9.3 & 70 & 2.1 & 32.8 \\
+\textbf{V3 full (ours)} & 9.2 & 69 & 1.8 & 35.8 \\
+V4 conf-only & 8.7 & 83 & 2.6 & 34.0 \\
+\bottomrule
+\end{tabular}
+\caption{End-to-end latency on MOT17-04 at 1080p, single RTX 4070 Ti, batch size 1.}
+\label{tab:runtime}
+\end{table}

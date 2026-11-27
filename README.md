@@ -253,3 +253,9 @@ this token has been shared anywhere else, revoke it with BotFather and write the
 - 5-frame recovery windows mean different durations per sequence (14–30 fps).
 - The overlap term is a heuristic, not a visibility estimate; an undetected occluder is
   invisible to it, and it penalises the front person as much as the occluded one.
+
+## Final report
+
+`paper/main.pdf` — the CSCI 585 report (source `paper/main.tex`, tables and figures regenerated from
+the result CSVs by `paper/build.sh`). `paper/project_pipeline.ipynb` documents the pipeline stage by
+stage with third-party code marked.

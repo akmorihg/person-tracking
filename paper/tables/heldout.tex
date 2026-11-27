@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & HOTA & AssA & DetA & MOTA & IDF1 & IDSW & MT \\
+\midrule
+BoostTrack\textsuperscript{\dag} & \textbf{53.6} & \textbf{56.1} & \textbf{52.0} & \textbf{62.1} & \textbf{65.8} & 243 & 95 \\
+Hybrid-SORT & 51.6 & 53.6 & 50.5 & 59.8 & 62.5 & 336 & 90 \\
+\textbf{V3 full (ours)} & 51.4 & 53.2 & 50.4 & 59.8 & 62.8 & 292 & 90 \\
+ByteTrack & 50.7 & 51.0 & 51.3 & 61.5 & 62.7 & \textbf{216} & 95 \\
+V4 conf-only & 50.4 & 51.3 & 50.3 & 59.8 & 61.5 & 335 & 90 \\
+Deep OC-SORT\textsuperscript{\dag} & 49.9 & 50.0 & 50.6 & 59.8 & 60.4 & 312 & 91 \\
+OC-SORT & 49.7 & 50.1 & 50.3 & 59.7 & 60.3 & 364 & 90 \\
+V1 fixed $\lambda$ & 49.3 & 48.7 & 50.5 & 59.9 & 59.9 & 296 & 90 \\
+V2 adaptive & 48.6 & 47.5 & 50.5 & 59.8 & 59.1 & 353 & 90 \\
+\bottomrule
+\end{tabular}
+\caption{Held-out MOT17 (10/11/13), frozen configurations, identical cached YOLOX-X detections and OSNet embeddings. Bold is the best value in the column.}
+\label{tab:heldout}
+\end{table}
